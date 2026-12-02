@@ -1,0 +1,175 @@
+import { useEffect, useState } from 'react';
+import { useSession, type DockPanel } from '../state/session';
+import { usePrefs } from '../state/prefs';
+import { ROOM_BY_ID } from '../world/layout';
+import { INTERACTABLE_BY_ID } from '../world/interactables';
+import { interact, standUp } from '../controls/navigation';
+import { Joystick } from './Joystick';
+import { AtmospherePanel, RoomsPanel, SettingsPanel, SoundPanel } from './DockPanels';
+import { ComputerPanel, FireplacePanel, JournalPanel, LibraryPanel, PendulumPanel, RecordPanel } from './InteractionPanels';
+import { SketchbookPanel } from './SketchbookPanel';
+import { IconMute, IconPlan, IconSettings, IconSound, IconStand, IconSun } from './icons';
+import { perf } from '../scene/perf';
+
+const TIME_LABEL = { morning: 'Morning', afternoon: 'Afternoon', sunset: 'Sunset', night: 'Night' };
+
+function Place() {
+  const room = useSession((s) => s.room);
+  const time = usePrefs((s) => s.time);
+  const follow = usePrefs((s) => s.followClock);
+  const weather = usePrefs((s) => s.weather);
+  const hidden = useSession((s) => !!s.interaction || !!s.seated);
+  if (!room) return null;
+  const extras = [weather.rain && 'Rain', weather.snow && 'Snow', weather.fog && 'Fog'].filter(Boolean).join(' · ');
+  return (
+    <div className="place" style={{ opacity: hidden ? 0 : 1 }} aria-live="polite">
+      <h1 data-testid="room-name">{ROOM_BY_ID[room].name}</h1>
+      <p>
+        {follow ? 'Local time' : TIME_LABEL[time]}
+        {extras ? ` · ${extras}` : ''}
+      </p>
+    </div>
+  );
+}
+
+function Dock() {
+  const dock = useSession((s) => s.dock);
+  const muted = usePrefs((s) => s.muted);
+  const toggle = (d: DockPanel) => useSession.getState().set({ dock: dock === d ? null : d, interaction: null });
+  return (
+    <nav className="dock glass" aria-label="House controls" onPointerDown={(e) => e.stopPropagation()}>
+      <button aria-label="Rooms" aria-pressed={dock === 'rooms'} onClick={() => toggle('rooms')} data-testid="dock-rooms">
+        <IconPlan />
+      </button>
+      <button aria-label="Atmosphere" aria-pressed={dock === 'atmosphere'} onClick={() => toggle('atmosphere')} data-testid="dock-atmosphere">
+        <IconSun />
+      </button>
+      <button aria-label="Sound" aria-pressed={dock === 'sound'} onClick={() => toggle('sound')} data-testid="dock-sound">
+        {muted ? <IconMute /> : <IconSound />}
+      </button>
+      <button aria-label="Settings" aria-pressed={dock === 'settings'} onClick={() => toggle('settings')} data-testid="dock-settings">
+        <IconSettings />
+      </button>
+    </nav>
+  );
+}
+
+function NearbyPrompt() {
+  const nearby = useSession((s) => s.nearby);
+  const dock = useSession((s) => s.dock);
+  if (!nearby || dock) return null;
+  const item = INTERACTABLE_BY_ID[nearby];
+  return (
+    <div className="prompt glass" onPointerDown={(e) => e.stopPropagation()}>
+      <span className="label">
+        <strong>{item.label}</strong>
+      </span>
+      <button className="pill primary" onClick={() => interact(nearby)} data-testid="nearby-action">
+        {item.kind === 'seat' ? 'Sit' : 'Open'}
+      </button>
+    </div>
+  );
+}
+
+function SeatHint() {
+  const seated = useSession((s) => s.seated);
+  if (!seated) return null;
+  return (
+    <div className="seat-hint glass" onPointerDown={(e) => e.stopPropagation()}>
+      Look around, or simply stay a while.
+      <button className="pill" onClick={standUp} data-testid="stand-up">
+        <IconStand style={{ width: 14, height: 14, verticalAlign: -2, marginRight: 4 }} />
+        Stand
+      </button>
+    </div>
+  );
+}
+
+function Toast() {
+  const toast = useSession((s) => s.toast);
+  if (!toast) return null;
+  return (
+    <div className="toast glass" role="status">
+      {toast}
+    </div>
+  );
+}
+
+function FpsMeter() {
+  const show = usePrefs((s) => s.showFps);
+  const tier = useSession((s) => s.tier);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!show) return;
+    const id = setInterval(() => tick((n) => n + 1), 500);
+    return () => clearInterval(id);
+  }, [show]);
+  if (!show) return null;
+  return (
+    <div className="fps glass" data-testid="fps">
+      {perf.fps.toFixed(0)} fps · {tier} · dpr {perf.dpr.toFixed(2)}
+      <br />
+      {perf.calls} draws · {(perf.triangles / 1000).toFixed(0)}k tris
+    </div>
+  );
+}
+
+function InteractionLayer() {
+  const interaction = useSession((s) => s.interaction);
+  switch (interaction) {
+    case 'fireplace':
+      return <FireplacePanel />;
+    case 'record':
+      return <RecordPanel />;
+    case 'sketchbook':
+      return <SketchbookPanel />;
+    case 'shelves':
+      return <LibraryPanel />;
+    case 'computer':
+      return <ComputerPanel />;
+    case 'pendulum':
+      return <PendulumPanel />;
+    case 'journal':
+      return <JournalPanel />;
+    default:
+      return null;
+  }
+}
+
+function DockLayer() {
+  const dock = useSession((s) => s.dock);
+  switch (dock) {
+    case 'rooms':
+      return <RoomsPanel />;
+    case 'atmosphere':
+      return <AtmospherePanel />;
+    case 'sound':
+      return <SoundPanel />;
+    case 'settings':
+      return <SettingsPanel />;
+    default:
+      return null;
+  }
+}
+
+export function Hud() {
+  const seated = useSession((s) => s.seated);
+  const sketching = useSession((s) => s.interaction === 'sketchbook');
+  return (
+    <>
+      <Place />
+      {!sketching && (
+        <>
+          {!seated && <Joystick />}
+          <Dock />
+          <NearbyPrompt />
+          <SeatHint />
+          <DockLayer />
+        </>
+      )}
+      <InteractionLayer />
+      <Toast />
+      <FpsMeter />
+    </>
+  );
+}

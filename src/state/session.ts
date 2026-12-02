@@ -1,0 +1,48 @@
+import { create } from 'zustand';
+import type { RoomId } from '../world/layout';
+import type { InteractableId } from '../world/interactables';
+
+export type DockPanel = 'rooms' | 'atmosphere' | 'sound' | 'settings' | null;
+
+interface SessionStore {
+  entered: boolean;
+  room: RoomId | null;
+  dock: DockPanel;
+  interaction: InteractableId | null;
+  seated: InteractableId | null;
+  /** Closest interactable in view, offered as a touch-friendly prompt. */
+  nearby: InteractableId | null;
+  transitioning: boolean;
+  musicPlaying: boolean;
+  musicMood: number;
+  toast: string | null;
+  /** Resolved quality tier currently rendering. */
+  tier: 'low' | 'medium' | 'high';
+  /** Bumped when the latest sketch page changes so the 3D desk can refresh. */
+  sketchVersion: number;
+  set: (patch: Partial<Omit<SessionStore, 'set' | 'notify'>>) => void;
+  notify: (msg: string) => void;
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+export const useSession = create<SessionStore>((set) => ({
+  entered: false,
+  room: null,
+  dock: null,
+  interaction: null,
+  seated: null,
+  nearby: null,
+  transitioning: false,
+  musicPlaying: false,
+  musicMood: 0,
+  toast: null,
+  tier: 'medium',
+  sketchVersion: 0,
+  set: (patch) => set(patch),
+  notify: (msg) => {
+    clearTimeout(toastTimer);
+    set({ toast: msg });
+    toastTimer = setTimeout(() => set({ toast: null }), 3200);
+  },
+}));
