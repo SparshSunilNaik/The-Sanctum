@@ -1,6 +1,27 @@
 import { expect, type Page } from '@playwright/test';
+import { createVerifier } from '../../scripts/verifier-lib.mjs';
 
-/** Open the app and step through the welcome screen. */
+/**
+ * A door key made for the tests. The real verifier is never needed: every
+ * page gets this one in its place, so the real password never appears here.
+ */
+export const TEST_ID = 'Sparsh';
+export const TEST_PASSWORD = 'test-only-door-key';
+export const TEST_VERIFIER = createVerifier(TEST_ID, TEST_PASSWORD, { iterations: 2000 });
+
+export async function useTestKey(page: Page, verifier: unknown = TEST_VERIFIER) {
+  await page.unroute('**/auth/verifier.json');
+  await page.route('**/auth/verifier.json', (route) => route.fulfill({ json: verifier }));
+}
+
+export async function signIn(page: Page, id = TEST_ID, password = TEST_PASSWORD) {
+  await expect(page.getByTestId('login-submit')).toBeEnabled({ timeout: 45_000 });
+  await page.getByTestId('login-id').fill(id);
+  await page.getByTestId('login-password').fill(password);
+  await page.getByTestId('login-submit').click();
+}
+
+/** Open the app and come in through the front door (signing in if needed). */
 export async function enterHome(page: Page, errors?: string[]) {
   if (errors) {
     page.on('pageerror', (e) => errors.push(e.message));
@@ -8,11 +29,18 @@ export async function enterHome(page: Page, errors?: string[]) {
       if (m.type() === 'error') errors.push(m.text());
     });
   }
+  await useTestKey(page);
   await page.goto('./');
+  const form = page.getByTestId('login-form');
   const enter = page.getByTestId('enter');
-  await expect(enter).toBeEnabled({ timeout: 45_000 });
-  await enter.click();
-  await expect(page.getByTestId('room-name')).toBeVisible();
+  await expect(form.or(enter)).toBeVisible({ timeout: 45_000 });
+  if (await form.isVisible()) {
+    await signIn(page);
+  } else {
+    await expect(enter).toBeEnabled({ timeout: 45_000 });
+    await enter.click();
+  }
+  await expect(page.getByTestId('room-name')).toBeVisible({ timeout: 30_000 });
 }
 
 export async function goToRoom(page: Page, room: string, name: string) {

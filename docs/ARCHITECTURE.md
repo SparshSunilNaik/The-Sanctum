@@ -5,6 +5,7 @@ Sanctum is a static single-page app with no backend. It uses React 19, TypeScrip
 ## Layers
 
 ```
+src/auth/      Front-door gate: verifier (Web Crypto), remembered session, arrival sequence
 src/world/     Pure, framework-free model of the place: tested in Node
   layout.ts        rooms, walls, windows, doors, viewpoints (+x east, -z north/valley, y up)
   walls.ts         splits each wall into solid pieces, headers, sills, glass panes
@@ -99,6 +100,28 @@ A driver sets levels four times a second from the weather, the time of day and t
 - Workbox precaches the app shell, scripts, styles, fonts and icons, so after one visit it works offline.
 - `registerType: 'autoUpdate'` picks up new deploys on the next launch.
 - `index.html` carries the iPad meta tags: `viewport-fit=cover`, no user scaling, standalone web-app capable, status bar style and the touch icon.
+
+## Access gate
+
+This is a privacy gate for a static site. It is not authentication, and nothing here should be read as protecting the deployed files from someone who sets out to bypass it.
+
+- **`auth/verifier.ts`:**
+  - Parses `public/auth/verifier.json` (salt and hash).
+  - Derives PBKDF2-HMAC-SHA-256 with `crypto.subtle` from the NFC-normalised password.
+  - Compares in constant time.
+  - Derives a public fingerprint of the verifier.
+- **`scripts/verifier-lib.mjs`:** the Node twin used by `npm run set-password`. A unit test proves that a verifier made in Node verifies in Web Crypto.
+- **`auth/session.ts`:** the remembered sign-in, kept in `localStorage` as `{ id, fp, at }` with no secret. It is valid only while `fp` matches the current verifier. When offline with no verifier available, the remembered session is honoured.
+- **`auth/store.ts`:** start-up check, sign-in with back-off, and sign-out.
+- **`auth/arrival.ts` and `scene/FrontDoor.tsx`:** the arrival sequence.
+  1. The camera waits outside the front door in the study's south wall. Look, walk and taps are disabled there.
+  2. On success, the timber pivot door swings inward.
+  3. The camera flies through the doorway to just inside, and the door closes behind.
+  4. The house continues to the last saved place: a flight if it is within 14 m, otherwise a fade.
+  5. With reduced motion, the whole sequence is a single fade.
+- **Location saving** ignores the doorstep, so the last place inside is never overwritten by the entrance view.
+
+The verifier file is precached by the service worker, so the door also opens offline. The build check rejects a verifier with extra fields or weak parameters.
 
 ## Why no GLB models
 

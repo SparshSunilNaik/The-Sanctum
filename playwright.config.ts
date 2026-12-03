@@ -17,6 +17,9 @@ export default defineConfig({
     baseURL: 'http://localhost:4173/The-Sanctum/',
     viewport: { width: 1194, height: 834 },
     trace: 'retain-on-failure',
+    // Tests swap in a test door key with page.route; a service worker would
+    // answer from its cache instead. pwa.spec.ts turns it back on.
+    serviceWorkers: 'block',
   },
   webServer: {
     command: 'npm run preview',
@@ -32,7 +35,7 @@ export default defineConfig({
     {
       name: 'webkit-ipad',
       use: { ...devices['iPad Pro 11 landscape'] },
-      testMatch: /smoke\.spec\.ts/,
+      testMatch: /(smoke|pwa|auth)\.spec\.ts/,
     },
   ],
 });

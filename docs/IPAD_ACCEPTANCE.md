@@ -10,6 +10,18 @@ These checks are for a **physical iPad**. Desktop browsers and WebKit emulation 
 2. Tap **Share → Add to Home Screen**, then launch Sanctum from the home screen. Do every check below in the installed app unless it says otherwise.
 3. In **Settings**, turn on **Show frame rate**.
 
+## Front door (sign-in)
+
+- [ ] The first launch shows the front door at dusk, with the sign-in card on the left.
+- [ ] Tapping **ID** brings up the keyboard. Nothing auto-capitalises or auto-corrects, the page does not zoom, and the card stays visible above the keyboard.
+- [ ] A wrong password shakes the card, says it isn't the key and clears the field. After three tries there is a short wait.
+- [ ] The right ID and password: the door swings open, the camera walks through, **Welcome home** fades in and out, and you arrive where you last were.
+- [ ] iPad Keychain offers to save the password, and fills it next time.
+- [ ] Force-quit and relaunch from the home screen: you get **Welcome back** and **Enter**, not the form.
+- [ ] **Settings → Lock the door and sign out of this device** returns to the locked door.
+- [ ] With Reduce Motion on, entering is a fade, not a swing and flight.
+- [ ] Airplane Mode after one signed-in launch: the door still opens.
+
 ## Install and offline
 
 - [ ] It launches full-screen with no Safari UI, in landscape, and the content is clear of the rounded corners and home indicator.

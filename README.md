@@ -33,6 +33,34 @@ There's no game layer. You arrive, you're home, and things are where you left th
 
 Your preferences, last location, sketches, journal and reading list stay **on this device** in IndexedDB. Nothing is sent anywhere. **Settings → Back up** downloads everything as one JSON file, and **Restore** reads it back.
 
+## The front door (access gate)
+
+Sanctum opens at its front door. Sign in with the ID (**Sparsh**) and password: the door swings open, you walk in, and the house shows **Welcome home**. The device then stays signed in across reloads and home-screen launches. **Settings → Lock the door and sign out of this device** signs it out again.
+
+> **This is a client-side privacy gate, not server-enforced authentication.**
+> GitHub Pages serves static files to anyone with the URL, and the gate runs entirely in the browser. It keeps the house out of casual view. It does **not** protect the public app or its assets against someone who deliberately bypasses it, for example by reading the published JavaScript, editing local storage or using developer tools. The same holds for the salted verifier, which is public and can be attacked offline by guessing, so a long, unique password matters.
+
+How it works:
+
+- `npm run set-password` asks for the password with hidden input and writes only `public/auth/verifier.json`. That file holds a random 16-byte salt and a PBKDF2-HMAC-SHA-256 hash (600,000 iterations).
+- The plaintext password is never written to disk, committed or bundled.
+- Signing in re-derives the hash with Web Crypto and compares it in constant time.
+- The ID is matched without regard to case.
+- After three wrong attempts, each further one waits a little longer, up to 30 seconds.
+- A successful sign-in stores only the ID and a fingerprint of the verifier in `localStorage`. Changing the password therefore signs every device out.
+- Web Crypto needs a secure context, so sign-in works on the `https` site and on `localhost`. It does not work over a plain-`http` LAN address.
+- On iPad, Safari and the home-screen app keep separate storage, so sign in once in each.
+
+To change the password, run:
+
+```powershell
+npm run set-password
+```
+
+Then commit `public/auth/verifier.json` and push.
+
+Your drawings, journal and reading list never go into the repository or the deployed site. They live only in the browser's IndexedDB on the device, and in backup files you export yourself, which `.gitignore` and the build check keep out.
+
 ## Install on iPad
 
 Open the live URL in Safari, tap **Share → Add to Home Screen**, then launch it from the home screen. It runs full-screen in landscape and works offline after the first visit.
@@ -59,6 +87,7 @@ The dev server runs at http://localhost:5173/. To reach it from an iPad on the s
 | `npm test` | Unit tests (Vitest, jsdom and fake IndexedDB) |
 | `npm run test:e2e` | Browser tests (Playwright: Chrome at the iPad Pro 11" viewport, and WebKit with iPad emulation) |
 | `npm run icons` | Regenerate the PWA icons (dependency-free PNG encoder) |
+| `npm run set-password` | Set the front-door password (hidden prompt; writes only the salted verifier) |
 
 Before the first browser-test run:
 
@@ -74,6 +103,7 @@ The Chromium project uses your installed Google Chrome.
 - a URL in `index.html` escapes the base path
 - the manifest's scope is wrong
 - the service worker is missing
+- `auth/verifier.json` is missing, malformed, uses fewer than 310,000 iterations, or carries any field besides the salted hash
 
 ## Deploy
 
