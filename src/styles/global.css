@@ -1200,3 +1200,52 @@ html[data-motion='reduce'] *::after {
   color: var(--ink-faint);
   margin-top: 2px;
 }
+
+/* Rest mode and idle fade ------------------------------------------------- */
+.dock-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 10px 2px;
+  background: var(--line);
+}
+
+.rest-return {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + var(--safe-b));
+  transform: translateX(-50%);
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 700ms var(--ease);
+}
+
+.rest-return.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.rest-return .pill {
+  min-width: 140px;
+  min-height: 50px;
+  background: rgba(20, 17, 14, 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+html[data-idle] .dock,
+html[data-idle] .place,
+html[data-idle] .joystick,
+html[data-idle] .prompt,
+html[data-idle] .seat-hint {
+  opacity: 0 !important;
+  transition: opacity 2400ms var(--ease);
+}
+
+.dock,
+.place,
+.joystick,
+.prompt,
+.seat-hint {
+  transition: opacity 500ms var(--ease);
+}

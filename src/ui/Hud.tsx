@@ -8,7 +8,7 @@ import { Joystick } from './Joystick';
 import { AtmospherePanel, RoomsPanel, SettingsPanel, SoundPanel } from './DockPanels';
 import { ComputerPanel, FireplacePanel, JournalPanel, LibraryPanel, PendulumPanel, RecordPanel } from './InteractionPanels';
 import { SketchbookPanel } from './SketchbookPanel';
-import { IconMute, IconPlan, IconSettings, IconSound, IconStand, IconSun } from './icons';
+import { IconMute, IconPlan, IconRest, IconSettings, IconSound, IconStand, IconSun } from './icons';
 import { perf } from '../scene/perf';
 
 const TIME_LABEL = { morning: 'Morning', afternoon: 'Afternoon', sunset: 'Sunset', night: 'Night' };
@@ -50,8 +50,64 @@ function Dock() {
       <button aria-label="Settings" aria-pressed={dock === 'settings'} onClick={() => toggle('settings')} data-testid="dock-settings">
         <IconSettings />
       </button>
+      <span className="dock-sep" aria-hidden />
+      <button aria-label="Rest" onClick={rest} data-testid="dock-rest">
+        <IconRest />
+      </button>
     </nav>
   );
+}
+
+/** Step into rest mode: every control steps aside until you tap. */
+function rest() {
+  useSession.getState().set({ dock: null, relaxed: true, relaxNudge: Date.now() });
+}
+
+function RestVeil() {
+  const nudge = useSession((s) => s.relaxNudge);
+  const [, tick] = useState(0);
+  const showing = Date.now() - nudge < 4000;
+  useEffect(() => {
+    if (!showing) return;
+    const t = window.setTimeout(() => tick((n) => n + 1), 4100 - (Date.now() - nudge));
+    return () => window.clearTimeout(t);
+  }, [nudge, showing]);
+  return (
+    <div className={`rest-return ${showing ? 'show' : ''}`} onPointerDown={(e) => e.stopPropagation()}>
+      <button className="pill" data-testid="rest-return" onClick={() => useSession.getState().set({ relaxed: false })}>
+        Return
+      </button>
+    </div>
+  );
+}
+
+/** Fade the controls when nothing has been touched for a while. */
+function useIdleFade() {
+  const enabled = usePrefs((s) => s.idleFade);
+  const busy = useSession((s) => !!s.dock || !!s.interaction);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!enabled || busy) {
+      delete root.dataset.idle;
+      return;
+    }
+    let t = 0;
+    const wake = () => {
+      delete root.dataset.idle;
+      window.clearTimeout(t);
+      t = window.setTimeout(() => (root.dataset.idle = 'true'), 30_000);
+    };
+    wake();
+    const opts = { passive: true, capture: true } as const;
+    window.addEventListener('pointerdown', wake, opts);
+    window.addEventListener('keydown', wake, opts);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('pointerdown', wake, opts);
+      window.removeEventListener('keydown', wake, opts);
+      delete root.dataset.idle;
+    };
+  }, [enabled, busy]);
 }
 
 function NearbyPrompt() {
@@ -77,6 +133,10 @@ function SeatHint() {
   return (
     <div className="seat-hint glass" onPointerDown={(e) => e.stopPropagation()}>
       Look around, or simply stay a while.
+      <button className="pill" onClick={rest} data-testid="seat-rest">
+        <IconRest style={{ width: 14, height: 14, verticalAlign: -2, marginRight: 4 }} />
+        Rest
+      </button>
       <button className="pill" onClick={standUp} data-testid="stand-up">
         <IconStand style={{ width: 14, height: 14, verticalAlign: -2, marginRight: 4 }} />
         Stand
@@ -155,6 +215,16 @@ function DockLayer() {
 export function Hud() {
   const seated = useSession((s) => s.seated);
   const sketching = useSession((s) => s.interaction === 'sketchbook');
+  const relaxed = useSession((s) => s.relaxed);
+  useIdleFade();
+  if (relaxed) {
+    return (
+      <>
+        <RestVeil />
+        <Toast />
+      </>
+    );
+  }
   return (
     <>
       <Place />

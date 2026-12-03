@@ -342,6 +342,12 @@ export function SettingsContent() {
             {p.showHotspots ? 'Shown' : 'Hidden'}
           </button>
         </div>
+        <div className="row">
+          <label htmlFor="idle">Fade controls when still</label>
+          <button id="idle" className="pill" aria-pressed={p.idleFade} data-testid="toggle-idle" onClick={() => p.set({ idleFade: !p.idleFade })}>
+            {p.idleFade ? 'On' : 'Off'}
+          </button>
+        </div>
       </div>
       <div className="section">
         <h3>Your data</h3>
