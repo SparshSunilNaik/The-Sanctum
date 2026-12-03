@@ -20,10 +20,11 @@ walk(dist);
 
 for (const f of files) {
   const rel = relative(dist, f).split(sep).join('/');
-  if (/sanctum-backup|\.sanctum\.json$|(^|\/)exports\//i.test(rel)) problems.push(`Personal data file in bundle: ${rel}`);
+  if (/sanctum-backup|\.sanctum\.json$|\.sanctum-canvas\.json$|(^|\/)exports\/|(^|\/)(journal|memories|projects|desk-notes|applications|sanctum-applications)-[^/]*\.(html|json|md|csv)$/i.test(rel))
+    problems.push(`Personal data file in bundle: ${rel}`);
   if (rel.endsWith('.json') && !rel.endsWith('.webmanifest')) {
     const text = readFileSync(f, 'utf8');
-    if (/"app"\s*:\s*"sanctum"/.test(text)) problems.push(`Backup-shaped JSON in bundle: ${rel}`);
+    if (/"app"\s*:\s*"sanctum"|"kind"\s*:\s*"sanctum-(locked-backup|journal|memories|canvas)"/.test(text)) problems.push(`Backup-shaped JSON in bundle: ${rel}`);
   }
 }
 

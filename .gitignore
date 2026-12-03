@@ -11,3 +11,12 @@ sanctum-backup*.json
 exports/
 *.sanctum.json
 *.tsbuildinfo
+# Per-feature exports from the app (also personal).
+*.sanctum-canvas.json
+journal-*.html
+journal-*.json
+memories-*.json
+projects-*.md
+desk-notes-*.md
+applications-*.csv
+sanctum-applications-*.csv
