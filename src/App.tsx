@@ -10,6 +10,8 @@ import { attachLookInput } from './controls/lookInput';
 import { useAudioDriver } from './audio/useAudioDriver';
 import { initialTier } from './scene/quality';
 import { prefersReducedMotion } from './state/motion';
+import { onSaveFailure } from './data/saveState';
+import { checkSpace } from './data/storage';
 
 export default function App() {
   const entered = useSession((s) => s.entered);
@@ -31,6 +33,16 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.motion = prefersReducedMotion() ? 'reduce' : 'full';
   }, [motion]);
+
+  // Storage problems surface as a quiet note, never a modal.
+  useEffect(() => {
+    onSaveFailure((msg) => useSession.getState().notify(msg));
+    if (!entered) return;
+    const check = () => checkSpace().then((msg) => msg && useSession.getState().notify(msg)).catch(() => undefined);
+    void check();
+    const t = window.setInterval(check, 10 * 60_000);
+    return () => window.clearInterval(t);
+  }, [entered]);
 
   useEffect(() => {
     if (!surface.current) return;

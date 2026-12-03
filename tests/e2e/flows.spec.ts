@@ -96,7 +96,8 @@ test('journal entries are saved locally and included in the backup export', asyn
   expect(download.suggestedFilename()).toMatch(/^sanctum-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const backup = JSON.parse(await readFile((await download.path())!, 'utf8'));
   expect(backup.app).toBe('sanctum');
-  expect(backup.journal.some((e: { body: string }) => e.body === text)).toBe(true);
+  expect(backup.version).toBe(2);
+  expect(backup.journal.some((e: { pages: { text: string }[] }) => e.pages[0].text === text)).toBe(true);
 });
 
 test('reading list and fireplace respond to the owner', async ({ page }) => {

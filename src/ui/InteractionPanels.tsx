@@ -312,7 +312,18 @@ export function JournalPanel() {
 
   const create = async () => {
     const now = Date.now();
-    const entry: JournalEntry = { id: newId(), createdAt: now, updatedAt: now, title: '', body: '' };
+    const entry: JournalEntry = {
+      id: newId(),
+      v: 2,
+      createdAt: now,
+      updatedAt: now,
+      title: '',
+      pages: [{ id: newId(), text: '', objects: [] }],
+      tags: [],
+      bookmarked: false,
+      paper: 'lined',
+      tone: 'cream',
+    };
     await saveJournal(entry);
     setEntries((list) => [entry, ...list]);
     setCurrent(entry);
@@ -378,9 +389,9 @@ export function JournalPanel() {
             </div>
             <input value={current.title} placeholder="A title, if you like" onChange={(e) => update({ title: e.target.value })} aria-label="Entry title" />
             <textarea
-              value={current.body}
+              value={current.pages[0]?.text ?? ''}
               placeholder="What is on your mind?"
-              onChange={(e) => update({ body: e.target.value })}
+              onChange={(e) => update({ pages: [{ ...current.pages[0], text: e.target.value }, ...current.pages.slice(1)] })}
               aria-label="Entry text"
               data-testid="journal-body"
             />

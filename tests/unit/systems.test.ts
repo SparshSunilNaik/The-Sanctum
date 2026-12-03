@@ -6,7 +6,9 @@ import { nextTier } from '../../src/scene/quality';
 import { sanitisePrefs, DEFAULT_PREFS } from '../../src/state/prefs';
 import { angleDelta } from '../../src/controls/player';
 import { backupFileName, BackupError, createBackup, parseBackup, restoreBackup } from '../../src/data/backup';
-import { DB_NAME, kvSet, listJournal, listSketches, resetDbConnection, saveJournal, saveSketch } from '../../src/data/db';
+import { DB_NAME, kvSet, listAll, listJournal, putOne, resetDbConnection, saveJournal } from '../../src/data/db';
+import { normaliseJournal } from '../../src/data/migrations';
+import { newCanvas } from '../../src/canvas/model';
 
 describe('lighting', () => {
   it('mixing at the ends returns the presets', () => {
@@ -135,25 +137,47 @@ describe('backup', () => {
     });
   });
 
-  it('round-trips sketches, journal and settings', async () => {
-    await saveSketch({ id: 's1', createdAt: 1, updatedAt: 2, strokes: [{ tool: 'ink', color: '#000', size: 0.002, points: [{ x: 0, y: 0, p: 1 }] }] });
-    await saveJournal({ id: 'j1', createdAt: 5, updatedAt: 5, title: 'Day one', body: 'Snow on the peaks.' });
+  it('round-trips journal, canvases, assets and settings', async () => {
+    const entry = normaliseJournal({ id: 'j1', createdAt: 5, updatedAt: 5, title: 'Day one', body: 'Snow on the peaks.' })!;
+    await saveJournal(entry);
+    await putOne('canvases', { ...newCanvas('Ideas'), id: 'c1' });
+    await putOne('assets', { id: 'a1', mime: 'image/png', width: 2, height: 2, data: new Uint8Array([1, 2, 3]).buffer, role: 'original', createdAt: 1 });
     await kvSet('prefs', { time: 'night' });
     const backup = parseBackup(JSON.parse(JSON.stringify(await createBackup())));
 
-    await saveJournal({ id: 'j2', createdAt: 6, updatedAt: 6, title: 'Extra', body: 'Will be replaced' });
+    await saveJournal({ ...entry, id: 'j2', title: 'Extra' });
     await restoreBackup(backup);
 
     const journal = await listJournal();
     expect(journal.map((j) => j.id)).toEqual(['j1']);
-    expect((await listSketches())[0].strokes).toHaveLength(1);
+    expect(journal[0].pages[0].text).toBe('Snow on the peaks.');
+    expect((await listAll('canvases')).map((c) => c.name)).toEqual(['Ideas']);
+    const asset = (await listAll('assets'))[0];
+    expect(Array.from(new Uint8Array(asset.data))).toEqual([1, 2, 3]);
     expect(backup.kv.prefs).toEqual({ time: 'night' });
+  });
+
+  it('restores a version 1 backup into the current schema', async () => {
+    const v1 = {
+      app: 'sanctum',
+      version: 1,
+      kv: {},
+      sketches: [{ id: 's1', createdAt: 1, updatedAt: 2, strokes: [{ tool: 'ink', color: '#000', size: 0.002, points: [{ x: 0.5, y: 0.5, p: 1 }] }] }],
+      journal: [{ id: 'j1', createdAt: 5, updatedAt: 5, title: 'Old', body: 'Kept.' }],
+      books: [],
+    };
+    await restoreBackup(parseBackup(v1));
+    expect((await listJournal())[0].pages[0].text).toBe('Kept.');
+    const canvas = (await listAll('canvases'))[0];
+    expect(canvas.objects[0].type).toBe('stroke');
   });
 
   it('rejects files that are not backups', () => {
     expect(() => parseBackup({ hello: 1 })).toThrow(BackupError);
     expect(() => parseBackup({ app: 'sanctum', version: 99 })).toThrow(/newer/);
     expect(() => parseBackup({ app: 'sanctum', version: 1, journal: [{ nope: true }] })).toThrow(/damaged/);
+    expect(() => parseBackup({ app: 'sanctum', version: 2, assets: [{ id: 'x', mime: 'text/html', data: 'AAAA' }] })).toThrow(/damaged/);
+    expect(() => parseBackup([])).toThrow(BackupError);
   });
 
   it('names backup files by date', () => {
