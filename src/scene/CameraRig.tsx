@@ -9,6 +9,7 @@ import { buildAllWallPieces } from '../world/walls';
 import { INTERACTABLES, type InteractableId } from '../world/interactables';
 import { useSession } from '../state/session';
 import { usePrefs, type LampRoom } from '../state/prefs';
+import { memoryTargets } from './MemoryWall';
 import { LAMPS } from './Atmosphere';
 import { clearMood } from '../state/moods';
 import { audio } from '../audio/engine';
@@ -241,6 +242,15 @@ export function TapHandler() {
         standUp();
         return;
       }
+      // Memories are picked precisely, if nothing solid is in front of them.
+      const memory = raycaster.intersectObjects(memoryTargets, false)[0];
+      const blocker = hits.find((h) => proxies.find((p) => p.mesh === h.object)?.kind === 'occluder');
+      if (memory && memory.distance < 9 && (!blocker || memory.distance < blocker.distance)) {
+        const id = memory.object.userData.memoryId as string;
+        if (s.interaction !== 'memories') interact('memories');
+        s.set({ memoryFocus: id });
+        return;
+      }
       for (const h of hits) {
         const proxy = proxies.find((p) => p.mesh === h.object)!;
         if (proxy.kind === 'occluder') return;
@@ -253,6 +263,8 @@ export function TapHandler() {
           return;
         }
         if (proxy.kind === 'interactable' && proxy.id) {
+          // Already there: a second tap on the same thing changes nothing.
+          if (proxy.id === s.interaction) return;
           interact(proxy.id);
           return;
         }

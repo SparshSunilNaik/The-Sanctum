@@ -13,7 +13,8 @@ export type InteractableId =
   | 'lounger'
   | 'armchair'
   | 'bed'
-  | 'terraceSofa';
+  | 'terraceSofa'
+  | 'memories';
 
 export interface Interactable {
   id: InteractableId;
@@ -27,6 +28,14 @@ export interface Interactable {
 }
 
 export const INTERACTABLES: Interactable[] = [
+  {
+    id: 'memories',
+    room: 'living',
+    label: 'Memory wall',
+    at: [-4.1, 1.35, -0.3],
+    kind: 'panel',
+    focus: { x: -4.1, y: 1.62, z: -3.7, look: [-4.1, 1.95, 0] },
+  },
   {
     id: 'fireplace',
     room: 'living',

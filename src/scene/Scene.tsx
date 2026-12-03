@@ -7,6 +7,7 @@ import { Terrain, Lake, Forest, Clouds, Mist } from './Landscape';
 import { House } from './House';
 import { Weather } from './Weather';
 import { Steam } from './Steam';
+import { MemoryWall } from './MemoryWall';
 import { Fireplace, Turntable, SketchbookOnDesk, PendulumRig, Artworks, Hotspots, DestinationMarker, DustMotes } from './Interactive';
 import { CameraRig, TapHandler } from './CameraRig';
 import { useSession } from '../state/session';
@@ -113,7 +114,7 @@ function QualityManager() {
 function DevHandle() {
   const { scene, gl, camera } = useThree();
   useEffect(() => {
-    if (import.meta.env.DEV) (window as unknown as { __sanctum: unknown }).__sanctum = { scene, gl, camera, env, player, nav };
+    if (import.meta.env.DEV) (window as unknown as { __sanctum: unknown }).__sanctum = { scene, gl, camera, env, player, nav, useSession };
   }, [scene, gl, camera]);
   return null;
 }
@@ -139,6 +140,7 @@ export function Scene() {
       <PendulumRig />
       <Artworks />
       <Steam />
+      <MemoryWall />
       {tier !== 'low' && <DustMotes />}
       <Weather tier={tier} />
       <Hotspots />
