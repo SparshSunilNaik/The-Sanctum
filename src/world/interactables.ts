@@ -54,7 +54,7 @@ export const INTERACTABLES: Interactable[] = [
   {
     id: 'sketchbook',
     room: 'studio',
-    label: 'Sketchbook',
+    label: 'Studio canvas',
     at: [11.0, 1.12, -6.45],
     kind: 'panel',
     focus: { x: 11.0, y: 1.62, z: -5.35, look: [11.0, 0.86, -6.55] },

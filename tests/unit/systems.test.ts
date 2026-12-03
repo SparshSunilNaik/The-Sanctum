@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { applyWeather, mixLighting, PRESETS, timeForHour, overcast, DEFAULT_WEATHER } from '../../src/world/lighting';
 import { createPendulum, smallAnglePeriod, stepPendulum } from '../../src/sim/pendulum';
-import { normalisePressure, simplify, widthAt } from '../../src/sketch/stroke';
+import { simplifyPoints } from '../../src/canvas/model';
 import { nextTier } from '../../src/scene/quality';
 import { sanitisePrefs, DEFAULT_PREFS } from '../../src/state/prefs';
 import { angleDelta } from '../../src/controls/player';
@@ -68,27 +68,15 @@ describe('pendulum', () => {
 });
 
 describe('sketch strokes', () => {
-  it('only trusts pressure from a pen', () => {
-    expect(normalisePressure('pen', 0.8)).toBe(0.8);
-    expect(normalisePressure('pen', 0)).toBe(0.05);
-    expect(normalisePressure('mouse', 0)).toBe(0.5);
-    expect(normalisePressure('touch', 1)).toBe(0.5);
-  });
-
-  it('gets wider with pressure', () => {
-    const s = { tool: 'ink' as const, size: 0.003 };
-    expect(widthAt(s, 1, 1000)).toBeGreaterThan(widthAt(s, 0.2, 1000));
-  });
-
   it('simplify keeps endpoints and drops near-duplicates', () => {
     const pts = [
       { x: 0, y: 0, p: 0.5 },
-      { x: 0.0001, y: 0, p: 0.5 },
-      { x: 0.0002, y: 0, p: 0.5 },
-      { x: 0.1, y: 0.1, p: 0.5 },
-      { x: 0.2, y: 0.2, p: 0.5 },
+      { x: 0.1, y: 0, p: 0.5 },
+      { x: 0.2, y: 0, p: 0.5 },
+      { x: 5, y: 0, p: 0.5 },
+      { x: 5.1, y: 0, p: 0.5 },
     ];
-    const out = simplify(pts);
+    const out = simplifyPoints(pts);
     expect(out[0]).toBe(pts[0]);
     expect(out[out.length - 1]).toBe(pts[4]);
     expect(out.length).toBe(3);

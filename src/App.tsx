@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Scene } from './scene/Scene';
 import { Hud } from './ui/Hud';
 import { Entrance } from './ui/Entrance';
-import { useSession } from './state/session';
+import { isFullscreenInteraction, useSession } from './state/session';
 import { usePrefs } from './state/prefs';
 import { attachLookInput } from './controls/lookInput';
 import { useAudioDriver } from './audio/useAudioDriver';
@@ -16,9 +16,9 @@ import { checkSpace } from './data/storage';
 export default function App() {
   const entered = useSession((s) => s.entered);
   const motion = usePrefs((s) => s.motion);
-  // The sketchbook covers the whole screen: stop drawing the house behind it
-  // so the GPU and main thread belong to the pen.
-  const paused = useSession((s) => s.interaction === 'sketchbook');
+  // Full-screen editors cover the house: stop drawing it behind them so the
+  // GPU and main thread belong to the pen.
+  const paused = useSession((s) => isFullscreenInteraction(s.interaction));
   const surface = useRef<HTMLDivElement>(null);
   const canvasEl = useRef<HTMLCanvasElement | null>(null);
   const [ready, setReady] = useState(false);

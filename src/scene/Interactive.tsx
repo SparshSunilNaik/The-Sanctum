@@ -5,7 +5,7 @@ import { env } from './env';
 import { player } from '../controls/player';
 import { useSession } from '../state/session';
 import { usePrefs } from '../state/prefs';
-import { listSketches } from '../data/db';
+import { listCanvases } from '../canvas/store';
 import { blankPaper, blueprint, painting } from '../render/textures';
 import { pendulumSim, usePendulum, gravityOf } from '../sim/pendulumStore';
 import { stepPendulum } from '../sim/pendulum';
@@ -157,9 +157,9 @@ export function SketchbookOnDesk() {
 
   useEffect(() => {
     let cancelled = false;
-    listSketches()
-      .then((pages) => {
-        const latest = [...pages].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    listCanvases()
+      .then((canvases) => {
+        const latest = canvases[0];
         if (!latest?.thumbnail || cancelled) return;
         new THREE.TextureLoader().load(latest.thumbnail, (t) => {
           if (cancelled) return;

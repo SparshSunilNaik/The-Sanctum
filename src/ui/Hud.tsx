@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useSession, type DockPanel } from '../state/session';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { isFullscreenInteraction, useSession, type DockPanel } from '../state/session';
 import { usePrefs } from '../state/prefs';
 import { ROOM_BY_ID } from '../world/layout';
 import { INTERACTABLE_BY_ID } from '../world/interactables';
@@ -7,9 +7,19 @@ import { interact, standUp } from '../controls/navigation';
 import { Joystick } from './Joystick';
 import { AtmospherePanel, RoomsPanel, SettingsPanel, SoundPanel } from './DockPanels';
 import { ComputerPanel, FireplacePanel, JournalPanel, LibraryPanel, PendulumPanel, RecordPanel } from './InteractionPanels';
-import { SketchbookPanel } from './SketchbookPanel';
 import { IconMute, IconPlan, IconRest, IconSettings, IconSound, IconStand, IconSun } from './icons';
 import { perf } from '../scene/perf';
+
+// Heavy editors load only when first opened.
+const StudioPanel = lazy(() => import('./studio/StudioPanel'));
+
+function Loading() {
+  return (
+    <div className="editor-loading" role="status">
+      Opening…
+    </div>
+  );
+}
 
 const TIME_LABEL = { morning: 'Morning', afternoon: 'Afternoon', sunset: 'Sunset', night: 'Night' };
 
@@ -182,7 +192,11 @@ function InteractionLayer() {
     case 'record':
       return <RecordPanel />;
     case 'sketchbook':
-      return <SketchbookPanel />;
+      return (
+        <Suspense fallback={<Loading />}>
+          <StudioPanel />
+        </Suspense>
+      );
     case 'shelves':
       return <LibraryPanel />;
     case 'computer':
@@ -214,7 +228,7 @@ function DockLayer() {
 
 export function Hud() {
   const seated = useSession((s) => s.seated);
-  const sketching = useSession((s) => s.interaction === 'sketchbook');
+  const sketching = useSession((s) => isFullscreenInteraction(s.interaction));
   const relaxed = useSession((s) => s.relaxed);
   useIdleFade();
   if (relaxed) {

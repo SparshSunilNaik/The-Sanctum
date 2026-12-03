@@ -226,3 +226,93 @@ export const IconLink = (p: P) => (
     <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
   </svg>
 );
+export const IconSelect = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 4l13 6-5.5 1.8L10 18z" />
+  </svg>
+);
+export const IconMarker = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M14 4l6 6-8 8H6v-6z" />
+    <path d="M4 21h8" />
+  </svg>
+);
+export const IconHighlighter = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 15l-3 3h5l1-1M9 15l7-10 4 3-7 10z" />
+    <path d="M4 21h16" opacity=".5" />
+  </svg>
+);
+export const IconEraseObject = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 8c3-3 8-3 11 1s-2 9-8 7" />
+    <path d="M15 15l5 5M20 15l-5 5" />
+  </svg>
+);
+export const IconShapes = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3.5" y="10" width="9" height="9" rx="1.5" />
+    <circle cx="15.5" cy="8.5" r="5" />
+  </svg>
+);
+export const IconConnector = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="2.5" y="3.5" width="7" height="5" rx="1" />
+    <rect x="14.5" y="15.5" width="7" height="5" rx="1" />
+    <path d="M6 8.5c0 6 6 1 12 7" />
+  </svg>
+);
+export const IconText = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 6V4.5h14V6M12 4.5V20M9 20h6" />
+  </svg>
+);
+export const IconRect = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="4" y="6" width="16" height="12" rx="1.5" />
+  </svg>
+);
+export const IconEllipse = (p: P) => (
+  <svg {...base(p)}>
+    <ellipse cx="12" cy="12" rx="8.5" ry="6.5" />
+  </svg>
+);
+export const IconLine = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 19L19 5" />
+  </svg>
+);
+export const IconArrow = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 19L19 5M10 5h9v9" />
+  </svg>
+);
+export const IconCopy = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="8" y="8" width="12" height="12" rx="2" />
+    <path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" />
+  </svg>
+);
+export const IconFit = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    <rect x="8.5" y="8.5" width="7" height="7" rx="1" />
+  </svg>
+);
+export const IconEye = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </svg>
+);
+export const IconLock = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="5" y="10.5" width="14" height="10" rx="2" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+  </svg>
+);
+export const IconUp = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </svg>
+);

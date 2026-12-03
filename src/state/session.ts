@@ -52,3 +52,10 @@ export const useSession = create<SessionStore>((set) => ({
     toastTimer = setTimeout(() => set({ toast: null }), 3200);
   },
 }));
+
+/** Interactions that cover the whole screen: the house stops drawing behind them. */
+export const FULLSCREEN_INTERACTIONS = new Set<InteractableId>(['sketchbook']);
+
+export function isFullscreenInteraction(id: InteractableId | null): boolean {
+  return !!id && FULLSCREEN_INTERACTIONS.has(id);
+}
