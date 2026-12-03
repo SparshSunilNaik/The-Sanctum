@@ -15,17 +15,25 @@ src/world/     Pure, framework-free model of the place: tested in Node
   terrain.ts       height and colour fields for ledge, cliff, valley, lake, peaks
   interactables.ts every object you can use: hotspot position and camera focus
 src/sim/       pendulum physics (RK4) and its store
-src/sketch/    stroke model, pressure → width, simplification, rendering
-src/data/      IndexedDB (kv, sketches, journal, books) and backup/restore
+src/canvas/    the ink engine: object model, rendering, history, pictures, canvas storage
+src/journal/   journal entries, search, calendar, prompts, HTML/JSON export
+src/memories/  memory wall layout, storage and card drawing
+src/study/     projects, job tracker and CSV, desk notes, focus timer, extension points
+src/data/      IndexedDB with versioned migrations, backup/restore, locked backups, exports
 src/state/     prefs (persisted), session (transient), location, motion
 src/controls/  player pose and input (mutable, outside React), flights, walking
 src/render/    geometry batcher, canvas textures, shared materials
 src/scene/     R3F components: house, atmosphere, sky, landscape, weather, interactive pieces
 src/audio/     procedural Web Audio engine
-src/ui/        HUD, dock panels, object panels, sketchbook, welcome
+src/ui/        HUD, dock panels, object panels, welcome
+  studio/          Studio gallery, editor, toolbar and the InkSurface wrapper
+  journal/         the journal book
+  memories/        memory wall panel, close-up, arranging editor
+  study/           the workspace (desk, projects, applications) and autosave
+  settings/        Your data: storage, backups, restore, exports
 ```
 
-The rule: `world/`, `sim/`, `sketch/` and `data/` don't import React or three. They hold the decisions that matter, such as whether you can stand somewhere, how to get there and what the light is like, and they have unit tests.
+The rule: `world/`, `sim/`, `data/` and the stores in `canvas/`, `journal/`, `memories/` and `study/` don't import React or three. They hold the decisions that matter, such as whether you can stand somewhere, how to get there and what the light is like, and they have unit tests.
 
 ## Rendering budget
 
@@ -38,7 +46,9 @@ The target is 60 fps on an M1 iPad Pro in Safari. The choices that serve it:
 - **GPU weather.** Rain is line segments and snow is points. Both animate in the vertex shader and are discarded inside the house footprint, so the CPU does nothing per particle.
 - **Procedural textures** are painted once into canvases at 512 or 1024 px depending on the tier.
 - **Adaptive quality.** In *auto* mode, `QualityManager` measures frame times and steps between low, medium and high with hysteresis (`nextTier`). Each tier caps device pixel ratio (1, 1.5, 2), texture size and particle counts.
-- **Nothing hidden is drawn.** The 3D loop pauses (`frameloop="never"`) while the full-screen sketchbook is open, so the pen gets the GPU and the main thread.
+- **Nothing hidden is drawn.** The 3D loop pauses (`frameloop="never"`) while any full-screen editor is open (Studio, journal, workspace, arranging the memory wall), so the pen gets the GPU and the main thread. Measured: zero frames drawn under the workspace, resuming on close.
+- **Editors load on demand.** The Studio, journal, workspace and memory-wall editor are separate chunks fetched the first time they open.
+- **GPU memory is returned.** Memory-wall textures and materials are disposed when a piece changes or comes down; hanging and taking down the examples three times leaves texture and geometry counts where they started.
 
 The overlay at **Settings → Show frame rate** reports FPS, draw calls, triangles and the current tier.
 
@@ -58,15 +68,23 @@ The player pose lives in a plain mutable object (`controls/player.ts`), not Reac
 
 ## Persistence
 
+IndexedDB database `sanctum`, schema version 2. `data/db.ts` opens it and upgrades older databases in place; `data/migrations.ts` normalises every record on read, so data written by any earlier version still loads (v1 sketchbook pages become Studio canvases, v1 journal entries become multi-page entries).
+
 | Store | Contents |
 | --- | --- |
-| `kv.prefs` | Time of day, weather, volumes, quality, motion, look speed, hints, fire. Debounced, and flushed on `pagehide` or when the page is hidden |
-| `kv.location` | Last position and view. Saved on arrival, every two seconds while moving, and when the app is hidden |
-| `sketches` | Pages with strokes (points with pressure) and a JPEG thumbnail for the desk |
-| `journal` | Entries, autosaved while typing |
+| `kv` | Preferences (debounced, flushed on `pagehide`) and last location |
+| `canvases` | Studio canvases: layers, objects (strokes, shapes, connectors, text, pictures), paper, view |
+| `assets` | Pictures: the untouched original, a display copy (≤ 2048 px) and a thumbnail, shared by canvases, journal pages and memories; deleted only when nothing uses them |
+| `journal` | Entries with pages of text and ink, tags, bookmark, paper and tone |
+| `memories` | Memory wall pieces: kind, position, size, tilt, frame, words, date, picture |
+| `projects` | Projects with tasks, milestones, notes, repository and deploy links |
+| `applications` | Job applications with interviews and follow-ups |
+| `workspace` | Desk notes and links |
 | `books` | Reading list |
 
-`data/backup.ts` exports all of this as one versioned JSON file and validates it on restore. Personal data never ships in the bundle. `.gitignore` excludes backup files, and `scripts/check-dist.mjs` fails the build if one ends up in `dist`.
+Every write goes through `track()` (`data/saveState.ts`), which keeps a truthful saving indicator and reports failures (such as a full disk) in plain words. Editors autosave a moment after the last change and flush when the page is hidden; the workspace waits for pending writes before it closes.
+
+Backups (`data/backup.ts`) hold every store as one versioned JSON file and are validated before anything is replaced; restore is one transaction. `data/lockbox.ts` can lock a backup with a passphrase (AES-GCM, PBKDF2-SHA-256, header bound as authenticated data). `data/exports.ts` exports one feature at a time. See [STORAGE.md](STORAGE.md). Personal data never ships in the bundle: `.gitignore` excludes backup and export files, and `scripts/check-dist.mjs` fails the build if one ends up in `dist`.
 
 ## Audio
 
@@ -81,18 +99,23 @@ The player pose lives in a plain mutable object (`controls/player.ts`), not Reac
 
 A driver sets levels four times a second from the weather, the time of day and the listener's distance to the fire. The `AudioContext` is created on the welcome screen's **Enter** tap, which satisfies Safari's gesture rule.
 
-## Sketchbook
+## Studio ink engine
 
-- **Two canvases:**
-  - A base canvas holds the committed strokes.
-  - A live canvas draws the stroke in progress from coalesced pointer events.
-- **Pencil:**
-  - Pressure comes only from `pointerType === 'pen'`. A finger or mouse uses a fixed mid pressure.
-  - The first pen contact switches on palm rejection, which ignores touch on the page from then on. It can be toggled.
-- **Editing:**
-  - Undo and redo are per page.
-  - Strokes are simplified before they are stored.
-  - Pages are saved after each stroke, and the desk thumbnail updates.
+`canvas/engine.ts` is one engine used by the Studio, the journal's handwriting and the memory wall's handwritten notes.
+
+- **Two canvases:** a base canvas holds committed objects; a live canvas draws the stroke in progress from coalesced pointer events. Pan and zoom preview with a CSS transform and re-render shortly after.
+- **Input:** the Pencil always draws, with pressure. Fingers follow a setting (auto, draw or pan). Two-finger tap undoes, three-finger tap redoes. Palm-sized contacts and touches while the pen is down are ignored.
+- **Tools:** pen, pencil (grain), marker, highlighter, stroke and object erasers, select (move, restyle, arrange, duplicate, delete), hand, shapes, connectors that follow the shapes they join, text, and pictures.
+- **Documents:** layers (show, lock, reorder), papers, snapshot undo/redo, autosave, PNG export and a project file that reopens.
+- **Pages:** the journal uses the engine in page mode (transparent, fixed zoom over the typed text). Dark ink stays readable on dark paper.
+
+## Memory wall
+
+`scene/MemoryWall.tsx` hangs each memory on the living-room wall as a real object: the card drawn to a `CanvasTexture` sized to how large it hangs, a backing, frame bars or tape and pins. Taps raycast against the pieces before the coarse proxies, so one piece can be picked out and opened up close. Arranging happens in a flat, full-screen view of the wall (drag, pinch to size and turn, inspector), with the 3D loop paused; the result is what hangs in 3D.
+
+## Workspace
+
+The study computer opens a full-screen workspace: a desk (what is coming up, notes, links, focus timer), projects (Kanban board with touch drag, or a list) and applications (search, filters, sort, CSV in and out). `study/extensions.ts` is an empty, documented registry for optional, browser-only actions on projects and applications; nothing is registered, and nothing in the workspace talks to a server.
 
 ## PWA
 
