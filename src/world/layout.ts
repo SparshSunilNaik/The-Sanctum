@@ -162,6 +162,8 @@ export const WALLS: WallDef[] = [
     height: 3.4,
     thickness: EXT,
     openings: [
+      // The front door, into the study (see FRONT_DOOR).
+      { from: 10.6, to: 11.9, kind: 'door', head: 2.6 },
       { from: 13, to: 19, kind: 'window', sill: 0.75, head: 2.6 },
       { from: 23.5, to: 27, kind: 'window', sill: 0.9, head: 2.4 },
     ],
@@ -294,3 +296,34 @@ export function viewpointPose(room: Room): Pose {
 
 /** Outer footprint of the enclosed house (used to keep rain and snow outside). */
 export const HOUSE_FOOTPRINT: Rect = { minX: -16.3, maxX: 16.3, minZ: -8.2, maxZ: 8.3 };
+
+/**
+ * The front door: a timber pivot door in the south wall, opening into the
+ * study. It is closed (and solid) except during the arrival sequence.
+ */
+export const FRONT_DOOR = {
+  x: -4.75,
+  z: 8,
+  width: 1.3,
+  head: 2.6,
+  /** Hinge line, on the west jamb; the door swings inward (towards -z). */
+  hingeX: -5.4,
+} as const;
+
+/** Where the camera waits outside the front door. */
+export const ENTRANCE_POSE = {
+  x: -3.45,
+  y: 1.6,
+  z: 13.7,
+  yaw: yawTowards(-3.45, 13.7, -5.4, 8),
+  pitch: 0.02,
+};
+
+/** Just inside the front door, looking into the study. */
+export const ARRIVAL_POSE = {
+  x: FRONT_DOOR.x,
+  y: EYE_HEIGHT,
+  z: 6.35,
+  yaw: yawTowards(FRONT_DOOR.x, 6.35, -1.2, 2.6),
+  pitch: -0.04,
+};

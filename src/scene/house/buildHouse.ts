@@ -16,7 +16,7 @@ export interface HouseBuild {
 
 const NO_SHADOW_CAST = new Set(['blob', 'glow', 'screen', 'glass', 'paper', 'soot']);
 
-function toMeshes(geos: Map<string, THREE.BufferGeometry>, mats: MaterialLibrary, castShadow: boolean): THREE.Mesh[] {
+export function toMeshes(geos: Map<string, THREE.BufferGeometry>, mats: MaterialLibrary, castShadow: boolean): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
   for (const [key, geo] of geos) {
     const mesh = new THREE.Mesh(geo, mats.get(key));

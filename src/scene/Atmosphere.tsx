@@ -16,6 +16,7 @@ const LAMPS: { pos: [number, number, number]; intensity: number; distance: numbe
   { pos: [11, 2.3, 4.2], intensity: 7, distance: 10, color: 0xffe0b8 }, // workshop
   { pos: [-11.5, 1.2, 6.4], intensity: 4.5, distance: 9, color: 0xffbf85 }, // bedroom
   { pos: [-1, 1.2, -11.4], intensity: 3.5, distance: 10, color: 0xffc58f }, // terrace
+  { pos: [-5.82, 2.0, 8.75], intensity: 2.6, distance: 7, color: 0xffd2a4 }, // front-door lantern
 ];
 
 const SHADOW_SIZE = { low: 0, medium: 1024, high: 2048 } as const;

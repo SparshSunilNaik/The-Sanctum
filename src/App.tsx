@@ -3,7 +3,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Scene } from './scene/Scene';
 import { Hud } from './ui/Hud';
-import { Welcome } from './ui/Welcome';
+import { Entrance } from './ui/Entrance';
 import { useSession } from './state/session';
 import { usePrefs } from './state/prefs';
 import { attachLookInput } from './controls/lookInput';
@@ -62,7 +62,7 @@ export default function App() {
       <div className="vignette" />
       {entered && <Hud />}
       <div className="fade" />
-      <Welcome ready={ready} />
+      <Entrance ready={ready} />
     </>
   );
 }

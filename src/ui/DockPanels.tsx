@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { signOut } from '../auth/store';
+import { saveLocation } from '../state/location';
 import { Panel } from './Panel';
 import { ROOMS } from '../world/layout';
 import { goToRoom, interact } from '../controls/navigation';
@@ -356,6 +358,19 @@ export function SettingsContent() {
             </button>
           </div>
         )}
+      </div>
+      <div className="section signout">
+        <button
+          className="link-button"
+          data-testid="sign-out"
+          onClick={() => {
+            saveLocation();
+            signOut();
+            window.location.reload();
+          }}
+        >
+          Lock the door and sign out of this device
+        </button>
       </div>
     </>
   );

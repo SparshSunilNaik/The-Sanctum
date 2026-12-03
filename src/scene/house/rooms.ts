@@ -260,7 +260,7 @@ export function buildStudy(b: Batcher) {
   b.group([-4.95, 0, 0.75], 0, () => floorLamp(b, 1.5));
   rug(b, 0, 5.2, 4.4, 3.2, '#3e4a52', '#c2b8a6');
   b.group([3.6, 0, 7.5], 0, () => plant(b, 1.0, 31, '#2f2e2c'));
-  b.group([-4.85, 0, 7.45], 0, () => plant(b, 1.25, 33, '#d8d0c4'));
+  b.group([-3.55, 0, 7.5], 0, () => plant(b, 1.25, 33, '#d8d0c4'));
 }
 
 export function buildLibrary(b: Batcher) {

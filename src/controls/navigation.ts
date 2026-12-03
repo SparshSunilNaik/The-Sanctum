@@ -10,7 +10,7 @@ import { prefersReducedMotion } from '../state/motion';
 import { saveLocation } from '../state/location';
 
 /** Fade-to-black helper used instead of camera flights when motion is reduced. */
-async function fadeCut(to: Pose, onDone?: () => void) {
+export async function fadeCut(to: Pose, onDone?: () => void) {
   const s = useSession.getState();
   s.set({ transitioning: true });
   document.documentElement.dataset.fade = 'out';
@@ -27,14 +27,19 @@ async function fadeCut(to: Pose, onDone?: () => void) {
   onDone?.();
 }
 
-/** Fly the camera from where it is to `to`, passing through doorways. */
-export function flyTo(to: Pose, onDone?: () => void) {
+/**
+ * Fly the camera from where it is to `to`, passing through doorways (or
+ * through the `via` points, when given).
+ */
+export function flyTo(to: Pose, onDone?: () => void, via?: { x: number; z: number }[]) {
   if (prefersReducedMotion()) {
     void fadeCut(to, onDone);
     return;
   }
   const from = { ...player.pose };
-  const pts = findPath({ x: from.x, z: from.z }, { x: to.x, z: to.z }) ?? [{ x: to.x, z: to.z }];
+  const pts = via
+    ? [...via, { x: to.x, z: to.z }]
+    : (findPath({ x: from.x, z: from.z }, { x: to.x, z: to.z }) ?? [{ x: to.x, z: to.z }]);
   const len = pathLength({ x: from.x, z: from.z }, pts);
   const v: THREE.Vector3[] = [new THREE.Vector3(from.x, from.y, from.z)];
   pts.forEach((p, i) => {

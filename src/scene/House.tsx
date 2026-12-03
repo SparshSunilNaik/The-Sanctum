@@ -5,6 +5,7 @@ import { createMaterials } from '../render/materials';
 import { clearFurnitureObstacles, registerObstacle } from '../world/collision';
 import { env } from './env';
 import { TIER_SPECS, type Tier } from './quality';
+import { FrontDoor } from './FrontDoor';
 
 /** Static architecture and furniture, built once and batched per room. */
 export function House({ tier }: { tier: Tier }) {
@@ -38,6 +39,7 @@ export function House({ tier }: { tier: Tier }) {
       {house.glass.map((m) => (
         <primitive key={m.uuid} object={m} />
       ))}
+      <FrontDoor mats={mats} />
     </group>
   );
 }

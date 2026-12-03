@@ -29,6 +29,17 @@ export function CameraRig() {
     const session = useSession.getState();
     const lookSpeed = usePrefs.getState().lookSpeed;
 
+    // On the doorstep: no walking or looking, just a slow, breathing hold.
+    if (!session.entered && player.mode !== 'transition') {
+      input.lookDX = 0;
+      input.lookDY = 0;
+      const t = performance.now() / 1000;
+      const sway = document.documentElement.dataset.motion === 'reduce' ? 0 : 1;
+      camera.position.set(p.x + Math.sin(t * 0.21) * 0.05 * sway, p.y + Math.sin(t * 0.37) * 0.012 * sway, p.z);
+      camera.rotation.set(p.pitch, p.yaw + Math.sin(t * 0.17) * 0.006 * sway, 0);
+      return;
+    }
+
     // Look (disabled during flights so the camera is not fought over).
     if (player.mode !== 'transition') {
       p.yaw -= input.lookDX * LOOK_RADIANS_PER_PX * lookSpeed;
@@ -195,6 +206,7 @@ export function TapHandler() {
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const onTap = (e: Event) => {
+      if (!useSession.getState().entered) return;
       const { clientX, clientY } = (e as CustomEvent<{ clientX: number; clientY: number }>).detail;
       const rect = el.getBoundingClientRect();
       ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
