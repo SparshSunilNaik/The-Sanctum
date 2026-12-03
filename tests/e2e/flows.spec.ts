@@ -33,12 +33,12 @@ test('journal entries are saved locally and included in the backup export', asyn
   await page.getByTestId('journal-new').click();
   const text = `The valley was silver this morning ${Date.now()}`;
   await page.getByTestId('journal-body').fill(text);
-  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByTestId('journal-close').click();
   await expect(page.getByTestId('journal-panel')).toBeHidden();
 
   await openObject(page, 'journal');
   await expect(page.getByTestId('journal-body')).toHaveValue(text);
-  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByTestId('journal-close').click();
 
   await page.getByTestId('dock-settings').click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-backup').click()]);
