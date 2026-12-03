@@ -22,6 +22,10 @@ interface SessionStore {
   sketchVersion: number;
   /** Rest mode: the interface steps aside entirely. */
   relaxed: boolean;
+  /** A memory shown up close (its id). */
+  memoryFocus: string | null;
+  /** The memory wall's full-screen arranging mode. */
+  arranging: boolean;
   /** Time of the last tap while resting (briefly shows the way back). */
   relaxNudge: number;
   set: (patch: Partial<Omit<SessionStore, 'set' | 'notify'>>) => void;
@@ -44,6 +48,8 @@ export const useSession = create<SessionStore>((set) => ({
   tier: 'medium',
   sketchVersion: 0,
   relaxed: false,
+  memoryFocus: null,
+  arranging: false,
   relaxNudge: 0,
   set: (patch) => set(patch),
   notify: (msg) => {

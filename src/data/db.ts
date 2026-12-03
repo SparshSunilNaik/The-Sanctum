@@ -163,6 +163,17 @@ export function deleteWithAssets<S extends Collection>(store: S, id: string, ass
   );
 }
 
+/** Delete assets (pictures) by id, atomically. */
+export function deleteAssets(ids: string[]): Promise<void> {
+  return track(
+    (async () => {
+      if (!ids.length) return;
+      const tx = (await db()).transaction('assets', 'readwrite');
+      await Promise.all([...ids.map((id) => tx.store.delete(id)), tx.done]);
+    })(),
+  );
+}
+
 // Legacy helpers still used by the house ----------------------------------------------
 
 

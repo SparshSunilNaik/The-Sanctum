@@ -18,7 +18,7 @@ export default function App() {
   const motion = usePrefs((s) => s.motion);
   // Full-screen editors cover the house: stop drawing it behind them so the
   // GPU and main thread belong to the pen.
-  const paused = useSession((s) => isFullscreenInteraction(s.interaction));
+  const paused = useSession((s) => isFullscreenInteraction(s.interaction) || s.arranging);
   const surface = useRef<HTMLDivElement>(null);
   const canvasEl = useRef<HTMLCanvasElement | null>(null);
   const [ready, setReady] = useState(false);
