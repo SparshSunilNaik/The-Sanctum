@@ -9,6 +9,7 @@ import { AtmospherePanel, RoomsPanel, SettingsPanel, SoundPanel } from './DockPa
 import { ComputerPanel, FireplacePanel, LibraryPanel, PendulumPanel, RecordPanel } from './InteractionPanels';
 import { IconMute, IconPlan, IconRest, IconSettings, IconSound, IconStand, IconSun } from './icons';
 import { perf } from '../scene/perf';
+import { MemoryPanel } from './memories/MemoryPanel';
 
 // Heavy editors load only when first opened.
 const StudioPanel = lazy(() => import('./studio/StudioPanel'));
@@ -204,6 +205,8 @@ function InteractionLayer() {
       return <ComputerPanel />;
     case 'pendulum':
       return <PendulumPanel />;
+    case 'memories':
+      return <MemoryPanel />;
     case 'journal':
       return (
         <Suspense fallback={<Loading />}>
@@ -233,7 +236,7 @@ function DockLayer() {
 
 export function Hud() {
   const seated = useSession((s) => s.seated);
-  const sketching = useSession((s) => isFullscreenInteraction(s.interaction));
+  const sketching = useSession((s) => isFullscreenInteraction(s.interaction) || s.arranging || !!s.memoryFocus);
   const relaxed = useSession((s) => s.relaxed);
   useIdleFade();
   if (relaxed) {
