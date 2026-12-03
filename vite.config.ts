@@ -22,7 +22,7 @@ export default defineConfig(({ command, isPreview }) => ({
         start_url: BASE,
         scope: BASE,
         display: 'standalone',
-        orientation: 'landscape',
+        orientation: 'any',
         background_color: '#14120f',
         theme_color: '#14120f',
         icons: [
