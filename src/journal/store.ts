@@ -149,7 +149,7 @@ async function waitForImages(ids: string[]) {
 }
 
 /** A page's handwriting as a transparent PNG data URL (or null if none). */
-export async function inkImage(page: JournalPage, width = 1000): Promise<string | null> {
+export async function inkImage(page: JournalPage, width = 1000, paper = '#ffffff'): Promise<string | null> {
   if (!page.objects.length) return null;
   await waitForImages(assetIds(page.objects));
   const c = document.createElement('canvas');
@@ -158,7 +158,7 @@ export async function inkImage(page: JournalPage, width = 1000): Promise<string 
   c.height = Math.round(PAGE_H * scale);
   const ctx = c.getContext('2d');
   if (!ctx) return null;
-  const doc = { background: 'blank' as const, paper: '#fff', layers: [{ id: 'ink', name: 'Ink', visible: true, locked: false }], objects: page.objects.map((o) => ({ ...o, layer: 'ink' })) };
+  const doc = { background: 'blank' as const, paper, layers: [{ id: 'ink', name: 'Ink', visible: true, locked: false }], objects: page.objects.map((o) => ({ ...o, layer: 'ink' })) };
   renderDocument(ctx, doc, { x: 0, y: 0, zoom: scale }, c.width, c.height, 1, (id) => cachedImage(id), { background: false });
   return c.toDataURL('image/png');
 }
@@ -173,7 +173,7 @@ export async function entriesToHtml(entries: JournalEntry[], title: string): Pro
     const tone = TONES[e.tone];
     const pages: string[] = [];
     for (const p of e.pages) {
-      const ink = await inkImage(p);
+      const ink = await inkImage(p, 1000, tone.paper);
       pages.push(
         `<div class="page" style="background:${tone.paper};color:${tone.ink}">${p.text ? `<div class="text">${esc(p.text)}</div>` : ''}${ink ? `<img class="ink" src="${ink}" alt="Handwriting">` : ''}</div>`,
       );

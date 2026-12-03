@@ -6,12 +6,13 @@ import { INTERACTABLE_BY_ID } from '../world/interactables';
 import { interact, standUp } from '../controls/navigation';
 import { Joystick } from './Joystick';
 import { AtmospherePanel, RoomsPanel, SettingsPanel, SoundPanel } from './DockPanels';
-import { ComputerPanel, FireplacePanel, JournalPanel, LibraryPanel, PendulumPanel, RecordPanel } from './InteractionPanels';
+import { ComputerPanel, FireplacePanel, LibraryPanel, PendulumPanel, RecordPanel } from './InteractionPanels';
 import { IconMute, IconPlan, IconRest, IconSettings, IconSound, IconStand, IconSun } from './icons';
 import { perf } from '../scene/perf';
 
 // Heavy editors load only when first opened.
 const StudioPanel = lazy(() => import('./studio/StudioPanel'));
+const JournalBook = lazy(() => import('./journal/JournalBook'));
 
 function Loading() {
   return (
@@ -204,7 +205,11 @@ function InteractionLayer() {
     case 'pendulum':
       return <PendulumPanel />;
     case 'journal':
-      return <JournalPanel />;
+      return (
+        <Suspense fallback={<Loading />}>
+          <JournalBook />
+        </Suspense>
+      );
     default:
       return null;
   }

@@ -165,18 +165,6 @@ export function deleteWithAssets<S extends Collection>(store: S, id: string, ass
 
 // Legacy helpers still used by the house ----------------------------------------------
 
-export async function listSketches(): Promise<SketchPage[]> {
-  const all = await (await db()).getAll('sketches');
-  return all.sort((a, b) => a.createdAt - b.createdAt);
-}
-
-export async function listJournal(): Promise<JournalEntry[]> {
-  const all = await listAll('journal');
-  return all.sort((a, b) => b.createdAt - a.createdAt);
-}
-
-export const saveJournal = (entry: JournalEntry) => putOne('journal', entry);
-export const deleteJournal = (id: string) => deleteOne('journal', id);
 
 export async function listBooks(): Promise<Book[]> {
   const all = await listAll('books');
@@ -185,11 +173,3 @@ export async function listBooks(): Promise<Book[]> {
 
 export const saveBook = (book: Book) => putOne('books', book);
 export const deleteBook = (id: string) => deleteOne('books', id);
-
-export async function saveSketch(page: SketchPage) {
-  await track((async () => (await db()).put('sketches', page))());
-}
-
-export async function deleteSketch(id: string) {
-  await track((async () => (await db()).delete('sketches', id))());
-}

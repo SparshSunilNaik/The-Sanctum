@@ -6,7 +6,8 @@ import { nextTier } from '../../src/scene/quality';
 import { sanitisePrefs, DEFAULT_PREFS } from '../../src/state/prefs';
 import { angleDelta } from '../../src/controls/player';
 import { backupFileName, BackupError, createBackup, parseBackup, restoreBackup } from '../../src/data/backup';
-import { DB_NAME, kvSet, listAll, listJournal, putOne, resetDbConnection, saveJournal } from '../../src/data/db';
+import { DB_NAME, kvSet, listAll, putOne, resetDbConnection } from '../../src/data/db';
+import { listEntries as listJournal, saveEntry as saveJournal } from '../../src/journal/store';
 import { normaliseJournal } from '../../src/data/migrations';
 import { newCanvas } from '../../src/canvas/model';
 

@@ -1,24 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Panel } from './Panel';
 import { SettingsContent } from './DockPanels';
 import { useSession } from '../state/session';
 import { usePrefs } from '../state/prefs';
 import { audio, MOOD_NAMES } from '../audio/engine';
-import {
-  deleteBook,
-  deleteJournal,
-  listBooks,
-  listJournal,
-  newId,
-  saveBook,
-  saveJournal,
-  type Book,
-  type BookStatus,
-  type JournalEntry,
-} from '../data/db';
+import { deleteBook, listBooks, newId, saveBook, type Book, type BookStatus } from '../data/db';
 import { usePendulum, pendulumSim, releasePendulum, gravityOf } from '../sim/pendulumStore';
 import { GRAVITY, smallAnglePeriod, type Body } from '../sim/pendulum';
-import { IconFlame, IconPause, IconPlay, IconPlus, IconTrash } from './icons';
+import { IconFlame, IconPause, IconPlay, IconTrash } from './icons';
 
 import { closeInteraction } from '../controls/navigation';
 
@@ -283,138 +272,3 @@ export function PendulumPanel() {
   );
 }
 
-const fmtDate = (t: number) =>
-  new Date(t).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-
-export function JournalPanel() {
-  const [entries, setEntries] = useState<JournalEntry[]>([]);
-  const [current, setCurrent] = useState<JournalEntry | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => {
-    listJournal()
-      .then((list) => {
-        setEntries(list);
-        setCurrent(list[0] ?? null);
-      })
-      .catch(() => undefined);
-  }, []);
-
-  const persist = (entry: JournalEntry) => {
-    clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      void saveJournal(entry);
-    }, 400);
-  };
-
-  useEffect(
-    () => () => {
-      clearTimeout(saveTimer.current);
-    },
-    [],
-  );
-
-  const update = (patch: Partial<JournalEntry>) => {
-    if (!current) return;
-    const next = { ...current, ...patch, updatedAt: Date.now() };
-    setCurrent(next);
-    setEntries((list) => list.map((e) => (e.id === next.id ? next : e)));
-    persist(next);
-  };
-
-  const create = async () => {
-    const now = Date.now();
-    const entry: JournalEntry = {
-      id: newId(),
-      v: 2,
-      createdAt: now,
-      updatedAt: now,
-      title: '',
-      pages: [{ id: newId(), text: '', objects: [] }],
-      tags: [],
-      bookmarked: false,
-      paper: 'lined',
-      tone: 'cream',
-    };
-    await saveJournal(entry);
-    setEntries((list) => [entry, ...list]);
-    setCurrent(entry);
-  };
-
-  // Flush a pending save immediately on close.
-  const close = () => {
-    if (current) {
-      clearTimeout(saveTimer.current);
-      void saveJournal(current);
-    }
-    closeInteraction();
-  };
-
-  return (
-    <Panel title="Journal" subtitle="Private to this device. Nothing here leaves it unless you export a backup." onClose={close} className="center wide" testId="journal-panel">
-      <div className="journal">
-        <div className="entries">
-          <button className="pill primary" onClick={create} data-testid="journal-new" style={{ minHeight: 44 }}>
-            <IconPlus style={{ width: 14, height: 14, verticalAlign: -2, marginRight: 4 }} /> New entry
-          </button>
-          {entries.map((e) => (
-            <button key={e.id} className="entry-btn" aria-current={current?.id === e.id} onClick={() => setCurrent(e)}>
-              <div className="title" style={{ fontSize: 14 }}>
-                {e.title || 'Untitled'}
-              </div>
-              <div className="meta" style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}>
-                {new Date(e.createdAt).toLocaleDateString()}
-              </div>
-            </button>
-          ))}
-        </div>
-        {current ? (
-          <div className="paper">
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span className="date" style={{ flex: 1 }}>
-                {fmtDate(current.createdAt)}
-              </span>
-              {confirmDelete ? (
-                <span style={{ display: 'flex', gap: 6 }}>
-                  <button className="pill" style={{ color: '#2a241c' }} onClick={() => setConfirmDelete(false)}>
-                    Keep
-                  </button>
-                  <button
-                    className="pill"
-                    style={{ color: '#fff', background: '#8a4a36', borderColor: 'transparent' }}
-                    onClick={async () => {
-                      await deleteJournal(current.id);
-                      const rest = entries.filter((e) => e.id !== current.id);
-                      setEntries(rest);
-                      setCurrent(rest[0] ?? null);
-                      setConfirmDelete(false);
-                    }}
-                  >
-                    Delete entry
-                  </button>
-                </span>
-              ) : (
-                <button className="icon-btn" style={{ color: '#5a4c3c' }} aria-label="Delete this entry" onClick={() => setConfirmDelete(true)}>
-                  <IconTrash />
-                </button>
-              )}
-            </div>
-            <input value={current.title} placeholder="A title, if you like" onChange={(e) => update({ title: e.target.value })} aria-label="Entry title" />
-            <textarea
-              value={current.pages[0]?.text ?? ''}
-              placeholder="What is on your mind?"
-              onChange={(e) => update({ pages: [{ ...current.pages[0], text: e.target.value }, ...current.pages.slice(1)] })}
-              aria-label="Entry text"
-              data-testid="journal-body"
-            />
-          </div>
-        ) : (
-          <div className="paper" style={{ justifyContent: 'center', alignItems: 'center' }}>
-            <p style={{ fontFamily: 'var(--serif)', fontSize: 22, margin: 0 }}>A blank page, whenever you are ready.</p>
-          </div>
-        )}
-      </div>
-    </Panel>
-  );
-}
