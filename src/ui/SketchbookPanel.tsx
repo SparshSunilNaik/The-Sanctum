@@ -1,3 +1,4 @@
+import { closeInteraction } from '../controls/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSession } from '../state/session';
 import { deleteSketch, listSketches, newId, saveSketch, type SketchPage } from '../data/db';
@@ -41,7 +42,6 @@ function renderToCanvas(strokes: Stroke[], width: number): HTMLCanvasElement {
 }
 
 export function SketchbookPanel() {
-  const set = useSession((s) => s.set);
   const notify = useSession((s) => s.notify);
   const [pages, setPages] = useState<SketchPage[]>([]);
   const [index, setIndex] = useState(0);
@@ -238,7 +238,7 @@ export function SketchbookPanel() {
 
   const close = async () => {
     if (page) await persist(pagesRef.current[index] ?? page, true);
-    set({ interaction: null });
+    closeInteraction();
   };
 
   const addPage = () => {

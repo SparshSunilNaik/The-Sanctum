@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { input, player, angleDelta, easeInOut, MAX_PITCH, WALK_SPEED, setPose } from '../controls/player';
-import { cancelAuto, interact, standUp, walkTo } from '../controls/navigation';
+import { cancelAuto, forgetReturn, interact, standUp, walkTo } from '../controls/navigation';
 import { allObstacles, moveWithCollisions } from '../world/collision';
 import { EYE_HEIGHT, roomAt, ROOMS, WALLS } from '../world/layout';
 import { buildAllWallPieces } from '../world/walls';
@@ -101,6 +101,7 @@ export function CameraRig() {
       if (wantsMove) {
         if (player.mode === 'auto') cancelAuto();
         if (session.interaction) useSession.getState().set({ interaction: null });
+        forgetReturn();
         const fx = -Math.sin(p.yaw);
         const fz = -Math.cos(p.yaw);
         const rx = Math.cos(p.yaw);
@@ -162,6 +163,9 @@ const HIT_RADIUS: Partial<Record<InteractableId, number>> = {
   readingChair: 0.6,
   computer: 0.6,
   pendulum: 0.55,
+  armchair: 0.6,
+  bed: 1.0,
+  terraceSofa: 0.85,
 };
 
 interface HitProxy {
@@ -218,6 +222,11 @@ export function TapHandler() {
     const ndc = new THREE.Vector2();
     const onTap = (e: Event) => {
       if (!useSession.getState().entered) return;
+      // Resting: a tap only brings back a way out of rest mode.
+      if (useSession.getState().relaxed) {
+        useSession.getState().set({ relaxNudge: Date.now() });
+        return;
+      }
       const { clientX, clientY } = (e as CustomEvent<{ clientX: number; clientY: number }>).detail;
       const rect = el.getBoundingClientRect();
       ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
@@ -249,6 +258,7 @@ export function TapHandler() {
         }
         if (proxy.kind === 'floor') {
           if (s.interaction) s.set({ interaction: null });
+          forgetReturn();
           walkTo(h.point.x, h.point.z);
           return;
         }

@@ -20,6 +20,10 @@ interface SessionStore {
   tier: 'low' | 'medium' | 'high';
   /** Bumped when the latest sketch page changes so the 3D desk can refresh. */
   sketchVersion: number;
+  /** Rest mode: the interface steps aside entirely. */
+  relaxed: boolean;
+  /** Time of the last tap while resting (briefly shows the way back). */
+  relaxNudge: number;
   set: (patch: Partial<Omit<SessionStore, 'set' | 'notify'>>) => void;
   notify: (msg: string) => void;
 }
@@ -39,6 +43,8 @@ export const useSession = create<SessionStore>((set) => ({
   toast: null,
   tier: 'medium',
   sketchVersion: 0,
+  relaxed: false,
+  relaxNudge: 0,
   set: (patch) => set(patch),
   notify: (msg) => {
     clearTimeout(toastTimer);

@@ -20,19 +20,32 @@ import { usePendulum, pendulumSim, releasePendulum, gravityOf } from '../sim/pen
 import { GRAVITY, smallAnglePeriod, type Body } from '../sim/pendulum';
 import { IconFlame, IconPause, IconPlay, IconPlus, IconTrash } from './icons';
 
-const closeInteraction = () => useSession.getState().set({ interaction: null });
+import { closeInteraction } from '../controls/navigation';
 
 export function FireplacePanel() {
   const lit = usePrefs((s) => s.fireLit);
+  const fireSize = usePrefs((s) => s.fireSize);
   const set = usePrefs((s) => s.set);
   return (
-    <Panel title="Fireplace" subtitle={lit ? 'Oak logs, burning low and steady.' : 'The hearth is cold.'} onClose={closeInteraction} testId="fireplace-panel">
+    <Panel title="Fireplace" subtitle={lit ? (fireSize === 'embers' ? 'Embers, glowing quietly.' : fireSize === 'roaring' ? 'A big, roaring fire.' : 'Oak logs, burning low and steady.') : 'The hearth is cold.'} onClose={closeInteraction} testId="fireplace-panel">
       <div className="actions">
-        <button className={`pill ${lit ? '' : 'primary'}`} data-testid="fire-toggle" onClick={() => set({ fireLit: !lit })}>
+        <button className={`pill ${lit ? '' : 'primary'}`} data-testid="fire-toggle" onClick={() => set({ fireLit: !lit, mood: null })}>
           <IconFlame style={{ width: 14, height: 14, verticalAlign: -2, marginRight: 6 }} />
           {lit ? 'Let it die down' : 'Light the fire'}
         </button>
       </div>
+      {lit && (
+        <div className="section" style={{ marginTop: 14 }}>
+          <h3>How it burns</h3>
+          <div className="segmented" role="group" aria-label="Fire size">
+            {(['embers', 'steady', 'roaring'] as const).map((size) => (
+              <button key={size} aria-pressed={fireSize === size} data-testid={`fire-${size}`} onClick={() => set({ fireSize: size, mood: null })}>
+                {size === 'embers' ? 'Embers' : size === 'steady' ? 'Steady' : 'Roaring'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="muted-note" style={{ marginTop: 14 }}>
         The fire warms the room’s light and you will hear it crackle as you come close.
       </p>

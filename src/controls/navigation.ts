@@ -73,10 +73,18 @@ function focusPose(id: InteractableId): Pose {
   };
 }
 
+/**
+ * Where the camera stood before walking up to an object, so closing the
+ * object's interface takes you back there.
+ */
+let returnPose: Pose | null = null;
+
 /** Walk up to an object and open its interface (or sit down). */
 export function interact(id: InteractableId) {
   const item = INTERACTABLE_BY_ID[id];
   const s = useSession.getState();
+  // Opening one object from another keeps the original place to return to.
+  if (!s.interaction && !s.seated) returnPose = { ...player.pose };
   s.set({ dock: null, interaction: null, seated: null });
   flyTo(focusPose(id), () => {
     if (item.kind === 'seat') {
@@ -88,6 +96,31 @@ export function interact(id: InteractableId) {
   });
 }
 
+/**
+ * Open an object's interface where you are, without walking there (used for
+ * the quick links in the Rooms panel and full-screen spaces).
+ */
+export function openHere(id: InteractableId) {
+  const s = useSession.getState();
+  returnPose = null;
+  s.set({ dock: null, seated: null, interaction: id });
+}
+
+/** Close the open interface and step back to where you were before. */
+export function closeInteraction() {
+  const s = useSession.getState();
+  if (!s.interaction) return;
+  s.set({ interaction: null });
+  const back = returnPose;
+  returnPose = null;
+  if (back && player.mode !== 'transition') flyTo(back);
+}
+
+/** Forget the way back (e.g. when the owner walks off on their own). */
+export function forgetReturn() {
+  returnPose = null;
+}
+
 /** Leave a seat: step forward into free space and stand. */
 export function standUp() {
   const s = useSession.getState();
@@ -96,8 +129,11 @@ export function standUp() {
   const fx = -Math.sin(p.yaw);
   const fz = -Math.cos(p.yaw);
   const target = resolve({ x: p.x + fx * 0.9, z: p.z + fz * 0.9 }, PLAYER_RADIUS + 0.02, allObstacles(), 8);
-  s.set({ seated: null });
-  flyTo({ x: target.x, y: EYE_HEIGHT, z: target.z, yaw: p.yaw, pitch: 0 });
+  s.set({ seated: null, relaxed: false });
+  const back = returnPose;
+  returnPose = null;
+  // Stand up back where you came from, or simply step forward.
+  flyTo(back ?? { x: target.x, y: EYE_HEIGHT, z: target.z, yaw: p.yaw, pitch: 0 });
 }
 
 /** Tap-to-walk: follow a path through doors, with collisions. */

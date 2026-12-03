@@ -10,7 +10,10 @@ export type InteractableId =
   | 'computer'
   | 'pendulum'
   | 'journal'
-  | 'lounger';
+  | 'lounger'
+  | 'armchair'
+  | 'bed'
+  | 'terraceSofa';
 
 export interface Interactable {
   id: InteractableId;
@@ -103,6 +106,30 @@ export const INTERACTABLES: Interactable[] = [
     at: [-3.2, 0.8, -12.4],
     kind: 'seat',
     focus: { x: -3.2, y: 0.95, z: -12.0, look: [-3.0, 7, -60] },
+  },
+  {
+    id: 'armchair',
+    room: 'living',
+    label: 'Leather armchair',
+    at: [-2.5, 0.85, -2.5],
+    kind: 'seat',
+    focus: { x: -2.62, y: 1.12, z: -2.55, look: [0.6, 1.0, -2.2] },
+  },
+  {
+    id: 'bed',
+    room: 'bedroom',
+    label: 'Lie down',
+    at: [-11.5, 0.75, 6.0],
+    kind: 'seat',
+    focus: { x: -11.5, y: 0.98, z: 7.0, look: [-14.6, 1.6, 1.4] },
+  },
+  {
+    id: 'terraceSofa',
+    room: 'terrace',
+    label: 'Outdoor sofa',
+    at: [6.2, 0.8, -12.4],
+    kind: 'seat',
+    focus: { x: 6.2, y: 1.12, z: -12.15, look: [4.5, 5, -60] },
   },
 ];
 
