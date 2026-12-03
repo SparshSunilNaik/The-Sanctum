@@ -24,7 +24,7 @@ These checks are for a **physical iPad**. Desktop browsers and WebKit emulation 
 
 ## Install and offline
 
-- [ ] It launches full-screen with no Safari UI, in landscape, and the content is clear of the rounded corners and home indicator.
+- [ ] It launches full-screen with no Safari UI, in either orientation, and the content is clear of the rounded corners and home indicator.
 - [ ] The home-screen icon is the Sanctum mark, not a screenshot.
 - [ ] With Airplane Mode on, force-quit and relaunch: the house still loads.
 - [ ] After a new deploy, relaunching twice shows the new version.
@@ -68,28 +68,66 @@ These checks are for a **physical iPad**. Desktop browsers and WebKit emulation 
 - [ ] **Let it die down** fades the flames, light and sound. **Light the fire** brings them back.
 - [ ] The fire state survives a relaunch.
 
-## Sketchbook (Apple Pencil)
+## Comfort
 
-- [ ] The line gets lighter and heavier with Pencil pressure. With a finger it is a steady medium width.
-- [ ] Resting your palm while drawing leaves no marks once the Pencil has touched the page.
-- [ ] Lines follow fast strokes without lag or dropped segments.
-- [ ] Pencil, ink, wash and eraser each behave as named. Undo and redo work.
-- [ ] Add a page, turn back, tear out a page (it asks to confirm), and export a PNG to Files or Photos.
-- [ ] Close it: the drawing shows on the desk sketchbook.
-- [ ] Relaunch: all pages are still there.
+- [ ] **Rest** (moon in the dock, or *Rest here* in a seat): every control leaves. One tap shows *Return* for a few seconds.
+- [ ] With *Fade controls when still* on, the dock fades after about 30 seconds without touching, and returns on the next touch.
+- [ ] Seats: sitting, *Rest here*, and *Stand up* all work; the view settles without a jolt.
+- [ ] Steam rises from the mug and kettle; the fire has three sizes.
+- [ ] Turn the iPad to portrait: the house, the dock and every panel fit and stay usable. Turn back: nothing is lost.
+- [ ] With Reduce Motion on in iPadOS, flights become fades and nothing swings or bobs.
+
+## Studio (Apple Pencil)
+
+- [ ] The pen line gets lighter and heavier with Pencil pressure; the pencil tool shows grain; marker and highlighter look as named.
+- [ ] Resting your palm while drawing leaves no marks. A finger pans and pinches by default; switch fingers to *draw* and they draw.
+- [ ] Two-finger tap undoes, three-finger tap redoes.
+- [ ] Lines follow fast strokes without lag or gaps, also when zoomed far in or out.
+- [ ] Shapes, connectors (move a shape: its connector follows), text, and a picture from Photos all work. Select, move, restyle and delete them.
+- [ ] Layers: add, hide, lock and reorder. Papers change the background.
+- [ ] Export a PNG to Files or Photos, and a project file; import that file as a new canvas.
+- [ ] Close it: the latest canvas shows on the desk. Relaunch: everything is still there.
+
+## Journal (bedroom)
+
+- [ ] Type a page with the on-screen keyboard; switch to *Draw* and write over it with the Pencil.
+- [ ] Add pages, a picture, tags and a bookmark. Try cream, white and night paper (ink stays readable on night).
+- [ ] Search, the Marked filter, tags and the calendar find entries. Reading mode turns pages without editing.
+- [ ] Export one entry and the whole journal as HTML; open it in Files. Delete asks first.
+
+## Memory wall (living room)
+
+- [ ] *Hang a few examples*: they appear on the stone wall as framed pieces and pinned notes. *Take down examples* removes all of them.
+- [ ] Add a photo and a Polaroid from Photos; add a note, a quote, a letter and a milestone.
+- [ ] Tap a piece on the wall: it opens up close with its date and story; the arrows step along the wall.
+- [ ] *Arrange*: drag pieces, pinch to size and turn, change frames and paper colours, write a note by hand, replace a photo, take one down (it asks first). *Done*: the 3D wall matches.
+- [ ] Relaunch: the wall is as you left it.
+
+## Workspace (study computer)
+
+- [ ] Projects: create one, add tasks, drag cards between To do, Doing and Done with a finger, and with the Pencil. The arrows move cards too. Switch to the list.
+- [ ] Add milestones, notes and a repository (`owner/repo` becomes a GitHub link that opens in Safari).
+- [ ] Archive a project, find it under *Archived*, delete it (it asks first).
+- [ ] Applications: add one with every field and an interview. Search, filter by status, sort.
+- [ ] Import a CSV from another tracker (Files); export CSV and open it in Numbers.
+- [ ] The desk shows upcoming tasks, interviews and follow-ups; tapping one opens it.
+- [ ] Notes and links save; links open in Safari.
+- [ ] Focus timer: start, pause, resume, stop. Let a short one finish while walking around the house: a soft chime and a note.
 
 ## Other objects
 
 - [ ] **Library:** add, finish and remove books, and the list persists.
-- [ ] **Journal:** write, close and reopen. The text is saved, and delete asks first.
 - [ ] **Pendulum:** change the length and gravity, then release. The measured period is within about 1% of the prediction for small angles.
-- [ ] **Computer:** the settings open.
 
 ## Data
 
-- [ ] **Settings → Back up** saves a `sanctum-backup-YYYY-MM-DD.json` file to Files.
-- [ ] **Restore** from that file brings back the sketches, journal and books, after a confirmation.
+- [ ] **Settings → Your data** shows space used, picture size, counts, and whether this is Safari or the Home Screen app.
+- [ ] **Export backup** saves `sanctum-backup-YYYY-MM-DD.json` to Files.
+- [ ] Turn on *Lock the backup*, enter a passphrase twice, export: the `.locked.json` file opens as unreadable text in Files.
+- [ ] **Restore** the locked file: a wrong passphrase is refused; the right one shows what the file holds; with *Save a backup of what is here first* on, a copy downloads, then everything comes back after the reload.
+- [ ] Each *Export one thing* button saves its file(s).
 - [ ] **Protect storage** reports that storage is protected, or says the browser declined (then keep backups).
+- [ ] Safari tab vs Home Screen: confirm things made in one do not appear in the other, and that a backup moves them across.
 
 ## Performance
 
@@ -102,7 +140,9 @@ Read the frame-rate overlay after 10 seconds in each spot:
 | Terrace, snow + fog | | | | |
 | Library at night | | | | |
 | Flight: library → workshop | | | | |
-| Sketchbook open (3D paused) | | | | |
+| Studio open (3D paused) | | | | |
+| Living room with 10+ memories hung | | | | |
+| Workspace open (3D paused) | | | | |
 
 - [ ] With quality on **auto**, it settles on a tier and holds about 60 fps without flickering between tiers.
 - [ ] Forcing **High** still gives about 60 fps in the living room. Note any spot where it doesn't.
