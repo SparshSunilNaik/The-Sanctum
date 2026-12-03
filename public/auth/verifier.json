@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "Sparsh",
+  "kdf": "PBKDF2-SHA256",
+  "iterations": 600000,
+  "salt": "shEn5UJySYjEg0iVFFeO/A==",
+  "hash": "7+DlGpahGUocrFbLlZHlqgUp2FILoxo8Zf4AqlyQ4uY="
+}

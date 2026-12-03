@@ -37,6 +37,24 @@ const manifest = JSON.parse(readFileSync(join(dist, 'manifest.webmanifest'), 'ut
 if (manifest.start_url !== BASE || manifest.scope !== BASE) problems.push('Manifest start_url/scope do not match the base path');
 if (!files.some((f) => f.endsWith('sw.js'))) problems.push('Service worker missing from dist');
 
+// The access gate's verifier: present, well formed, and nothing but a salted hash.
+const verifierPath = join(dist, 'auth', 'verifier.json');
+let verifier = null;
+try {
+  verifier = JSON.parse(readFileSync(verifierPath, 'utf8'));
+} catch {
+  problems.push('auth/verifier.json missing or unreadable: run `npm run set-password`');
+}
+if (verifier) {
+  const allowed = ['version', 'id', 'kdf', 'iterations', 'salt', 'hash'];
+  const extra = Object.keys(verifier).filter((k) => !allowed.includes(k));
+  if (extra.length) problems.push(`auth/verifier.json has unexpected fields: ${extra.join(', ')}`);
+  if (verifier.kdf !== 'PBKDF2-SHA256') problems.push('auth/verifier.json must use PBKDF2-SHA256');
+  if (!(verifier.iterations >= 310000)) problems.push('auth/verifier.json needs at least 310,000 PBKDF2 iterations');
+  if (Buffer.from(String(verifier.salt), 'base64').length < 16) problems.push('auth/verifier.json salt is too short');
+  if (Buffer.from(String(verifier.hash), 'base64').length !== 32) problems.push('auth/verifier.json hash must be 32 bytes');
+}
+
 if (problems.length) {
   console.error('dist check failed:\n - ' + problems.join('\n - '));
   process.exit(1);
