@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { signOut } from '../auth/store';
 import { applyMood, clearMood, MOODS } from '../state/moods';
 import { LAMP_ROOMS, type LampRoom } from '../state/prefs';
 import { saveLocation } from '../state/location';
 import { Panel } from './Panel';
+import { DataSection } from './settings/DataSection';
 import { ROOMS } from '../world/layout';
 import { goToRoom, interact } from '../controls/navigation';
 import { INTERACTABLES } from '../world/interactables';
@@ -11,7 +12,6 @@ import { player } from '../controls/player';
 import { useSession } from '../state/session';
 import { usePrefs, type QualitySetting, type MotionSetting } from '../state/prefs';
 import type { TimeOfDay } from '../world/lighting';
-import { downloadBackup, parseBackup, restoreBackup, BackupError } from '../data/backup';
 import {
   IconFog,
   IconMoon,
@@ -21,7 +21,6 @@ import {
   IconSunrise,
   IconSunset,
   IconWind,
-  IconDownload,
 } from './icons';
 
 const close = () => useSession.getState().set({ dock: null });
@@ -278,24 +277,10 @@ function Segmented<T extends string>({
   );
 }
 
-/** Settings and data: used by the dock and by the study workstation. */
+/** Settings and data, in the dock. */
 export function SettingsContent() {
   const p = usePrefs();
   const tier = useSession((s) => s.tier);
-  const notify = useSession((s) => s.notify);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [storage, setStorage] = useState<{ used?: number; quota?: number; persisted?: boolean }>({});
-  const [confirmImport, setConfirmImport] = useState<File | null>(null);
-
-  useEffect(() => {
-    const s = navigator.storage;
-    if (!s) return;
-    Promise.all([s.estimate?.(), s.persisted?.()])
-      .then(([est, persisted]) => setStorage({ used: est?.usage, quota: est?.quota, persisted }))
-      .catch(() => undefined);
-  }, []);
-
-  const mb = (n?: number) => (n === undefined ? '—' : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
   return (
     <>
@@ -349,86 +334,7 @@ export function SettingsContent() {
           </button>
         </div>
       </div>
-      <div className="section">
-        <h3>Your data</h3>
-        <p className="muted-note">
-          Sketches, journal entries and your reading list stay on this device only. Browsers can clear storage, so keep a
-          backup. Using {mb(storage.used)}
-          {storage.persisted ? ' · storage is protected' : ''}.
-        </p>
-        <div className="actions">
-          <button
-            className="pill primary"
-            data-testid="export-backup"
-            onClick={async () => {
-              try {
-                await downloadBackup();
-                notify('Backup saved.');
-              } catch {
-                notify('Could not create a backup.');
-              }
-            }}
-          >
-            <IconDownload style={{ width: 14, height: 14, verticalAlign: -2, marginRight: 6 }} />
-            Export backup
-          </button>
-          <button className="pill" onClick={() => fileRef.current?.click()}>
-            Restore…
-          </button>
-          {!storage.persisted && navigator.storage?.persist && (
-            <button
-              className="pill"
-              onClick={async () => {
-                const ok = await navigator.storage.persist();
-                setStorage((s) => ({ ...s, persisted: ok }));
-                notify(ok ? 'Storage protected from automatic clearing.' : 'The browser declined; keep backups.');
-              }}
-            >
-              Protect storage
-            </button>
-          )}
-        </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          data-testid="import-file"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) setConfirmImport(f);
-            e.target.value = '';
-          }}
-        />
-        {confirmImport && (
-          <div className="item" style={{ marginTop: 10 }} role="alertdialog" aria-label="Confirm restore">
-            <div className="grow">
-              <div className="title">Replace everything with “{confirmImport.name}”?</div>
-              <div className="meta">Current sketches, journal and books will be overwritten.</div>
-            </div>
-            <button className="pill" onClick={() => setConfirmImport(null)}>
-              Cancel
-            </button>
-            <button
-              className="pill primary"
-              onClick={async () => {
-                const f = confirmImport;
-                setConfirmImport(null);
-                try {
-                  const backup = parseBackup(JSON.parse(await f.text()));
-                  await restoreBackup(backup);
-                  notify('Restored. Reloading…');
-                  setTimeout(() => location.reload(), 900);
-                } catch (err) {
-                  notify(err instanceof BackupError ? err.message : 'That file could not be read.');
-                }
-              }}
-            >
-              Restore
-            </button>
-          </div>
-        )}
-      </div>
+      <DataSection />
       <div className="section signout">
         <button
           className="link-button"

@@ -3392,3 +3392,80 @@ html[data-idle] .seat-hint {
   flex: none;
   width: 200px;
 }
+
+/* Settings › Your data */
+
+.data-section .storage-meter,
+.data-section .backup-box,
+.data-section .restore-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.data-section .restore-box {
+  border-color: rgba(217, 138, 108, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.data-section .restore-box .title {
+  font-weight: 600;
+}
+
+.storage-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 240, 220, 0.1);
+  overflow: hidden;
+}
+
+.storage-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.storage-bar span.full {
+  background: var(--danger);
+}
+
+.muted-note.warn {
+  color: var(--danger);
+}
+
+.backup-pass {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.check-row input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.feature-exports {
+  margin-top: 16px;
+}
+
+.feature-exports h4 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
