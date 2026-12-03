@@ -1,17 +1,17 @@
 # Sanctum
 
-A quiet mountain home you can walk through, built for the iPad in landscape.
+A quiet mountain home you can walk through, built for the iPad and Apple Pencil, in landscape or portrait.
 
 Sanctum is a modern stone-and-glass retreat on a ledge above a valley. Pines, mountains, clouds and mist surround it. It has seven connected spaces, and each one is for something you actually do:
 
 | Space | What's there |
 | --- | --- |
-| **Living room** | A fireplace you can light or bank, a turntable that plays generative music, and a sofa to sit on |
-| **Creative studio** | A drafting desk with a working sketchbook (Apple Pencil pressure, palm rejection, pages, PNG export) |
-| **Study** | A desk computer that opens the house settings and backups, a worktable, books |
+| **Living room** | A fireplace you can light, bank or turn up, a turntable with generative music, a sofa, and the **memory wall**: photos, Polaroids, notes, quotes, letters and milestones hung as real framed pieces |
+| **Creative studio** | The **Studio**: an Apple Pencil canvas with pen, pencil, marker and highlighter, erasers, shapes, connectors, text, pictures, layers, papers, undo and redo, and PNG or project export |
+| **Study** | A **workspace** at the computer: projects on a Kanban board or as a list, a job tracker with CSV import and export, quick notes and links, what is coming up, and a quiet focus timer |
 | **Library** | Shelves holding your reading list, and a reading chair |
 | **Workshop** | A real pendulum lab: RK4 simulation, adjustable length, gravity of Earth, Moon, Mars or Jupiter, measured and predicted period |
-| **Bedroom** | A private journal that autosaves to the device |
+| **Bedroom** | A **journal** book: typed and handwritten pages, papers, tags, bookmarks, search, a calendar, prompts, a reading mode, and HTML or JSON export |
 | **Terrace** | A lounger facing the mountains |
 
 There's no game layer. You arrive, you're home, and things are where you left them.
@@ -29,9 +29,12 @@ There's no game layer. You arrive, you're home, and things are where you left th
   - Quality: auto, low, medium or high, with an optional FPS overlay.
   - Motion: system, reduced or full. With reduced motion, flights become fade cuts.
   - Look speed, and object hints on or off.
-  - Back up, restore, and persistent storage.
+  - Fade controls when still.
+  - Your data: storage use, backups (optionally locked with a passphrase), restore, and exports for each feature.
+- **Rest:** the moon button in the dock (or *Rest here* in a seat) lets the interface step aside entirely. Tap once to bring back the way out.
+- **Apple Pencil:** the pencil always draws; fingers pan and zoom (or draw, if you choose). Two-finger tap undoes, three-finger tap redoes, and resting your palm is ignored.
 
-Your preferences, last location, sketches, journal and reading list stay **on this device** in IndexedDB. Nothing is sent anywhere. **Settings → Back up** downloads everything as one JSON file, and **Restore** reads it back.
+Everything you make stays **on this device** in IndexedDB. Nothing is sent anywhere. **Settings → Your data → Export backup** saves everything as one file (optionally locked with a passphrase), and **Restore** reads it back after showing what it holds. See [docs/STORAGE.md](docs/STORAGE.md) for what is kept, when a browser may clear it, Safari vs the Home Screen app, and how locked backups work.
 
 ## The front door (access gate)
 
@@ -59,11 +62,11 @@ npm run set-password
 
 Then commit `public/auth/verifier.json` and push.
 
-Your drawings, journal and reading list never go into the repository or the deployed site. They live only in the browser's IndexedDB on the device, and in backup files you export yourself, which `.gitignore` and the build check keep out.
+Your drawings, journal, memories, projects, applications and notes never go into the repository or the deployed site. They live only in the browser's IndexedDB on the device, and in backup files you export yourself, which `.gitignore` and the build check keep out.
 
 ## Install on iPad
 
-Open the live URL in Safari, tap **Share → Add to Home Screen**, then launch it from the home screen. It runs full-screen in landscape and works offline after the first visit.
+Open the live URL in Safari, tap **Share → Add to Home Screen**, then launch it from the home screen. It runs full-screen and works offline after the first visit.
 
 ## Develop
 
@@ -121,6 +124,7 @@ Pages must be set to **Source: GitHub Actions**. Neither the build nor the app n
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it's put together and why
 - [docs/IPAD_ACCEPTANCE.md](docs/IPAD_ACCEPTANCE.md): the checklist for a physical iPad
+- [docs/STORAGE.md](docs/STORAGE.md): where your things are kept, eviction, backups and encryption
 
 ## Assets
 
