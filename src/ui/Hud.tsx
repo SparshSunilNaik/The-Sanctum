@@ -6,14 +6,16 @@ import { INTERACTABLE_BY_ID } from '../world/interactables';
 import { interact, standUp } from '../controls/navigation';
 import { Joystick } from './Joystick';
 import { AtmospherePanel, RoomsPanel, SettingsPanel, SoundPanel } from './DockPanels';
-import { ComputerPanel, FireplacePanel, LibraryPanel, PendulumPanel, RecordPanel } from './InteractionPanels';
+import { FireplacePanel, LibraryPanel, PendulumPanel, RecordPanel } from './InteractionPanels';
 import { IconMute, IconPlan, IconRest, IconSettings, IconSound, IconStand, IconSun } from './icons';
 import { perf } from '../scene/perf';
 import { MemoryPanel } from './memories/MemoryPanel';
+import { FocusTicker } from './study/FocusTicker';
 
 // Heavy editors load only when first opened.
 const StudioPanel = lazy(() => import('./studio/StudioPanel'));
 const JournalBook = lazy(() => import('./journal/JournalBook'));
+const Workspace = lazy(() => import('./study/Workspace'));
 
 function Loading() {
   return (
@@ -202,7 +204,11 @@ function InteractionLayer() {
     case 'shelves':
       return <LibraryPanel />;
     case 'computer':
-      return <ComputerPanel />;
+      return (
+        <Suspense fallback={<Loading />}>
+          <Workspace />
+        </Suspense>
+      );
     case 'pendulum':
       return <PendulumPanel />;
     case 'memories':
@@ -244,6 +250,7 @@ export function Hud() {
       <>
         <RestVeil />
         <Toast />
+        <FocusTicker />
       </>
     );
   }
@@ -261,6 +268,7 @@ export function Hud() {
       )}
       <InteractionLayer />
       <Toast />
+      <FocusTicker />
       <FpsMeter />
     </>
   );

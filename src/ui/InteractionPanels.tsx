@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Panel } from './Panel';
-import { SettingsContent } from './DockPanels';
 import { useSession } from '../state/session';
 import { usePrefs } from '../state/prefs';
 import { audio, MOOD_NAMES } from '../audio/engine';
@@ -159,14 +158,6 @@ export function LibraryPanel() {
           </div>
         ))}
       </div>
-    </Panel>
-  );
-}
-
-export function ComputerPanel() {
-  return (
-    <Panel title="Workstation" subtitle="The house’s settings, and a backup of everything you have made here." onClose={closeInteraction} testId="computer-panel">
-      <SettingsContent />
     </Panel>
   );
 }

@@ -87,7 +87,7 @@ export const INTERACTABLES: Interactable[] = [
   {
     id: 'computer',
     room: 'study',
-    label: 'Workstation',
+    label: 'Workspace',
     at: [0, 1.3, 7.3],
     kind: 'panel',
     focus: { x: 0, y: 1.5, z: 5.75, look: [0, 1.05, 7.45] },

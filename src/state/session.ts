@@ -60,7 +60,7 @@ export const useSession = create<SessionStore>((set) => ({
 }));
 
 /** Interactions that cover the whole screen: the house stops drawing behind them. */
-export const FULLSCREEN_INTERACTIONS = new Set<InteractableId>(['sketchbook', 'journal']);
+export const FULLSCREEN_INTERACTIONS = new Set<InteractableId>(['sketchbook', 'journal', 'computer']);
 
 export function isFullscreenInteraction(id: InteractableId | null): boolean {
   return !!id && FULLSCREEN_INTERACTIONS.has(id);
