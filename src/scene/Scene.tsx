@@ -6,6 +6,7 @@ import { SkyDome, makeSkyMaterial, updateSkyMaterial } from './SkyDome';
 import { Terrain, Lake, Forest, Clouds, Mist } from './Landscape';
 import { House } from './House';
 import { Weather } from './Weather';
+import { Steam } from './Steam';
 import { Fireplace, Turntable, SketchbookOnDesk, PendulumRig, Artworks, Hotspots, DestinationMarker, DustMotes } from './Interactive';
 import { CameraRig, TapHandler } from './CameraRig';
 import { useSession } from '../state/session';
@@ -137,6 +138,7 @@ export function Scene() {
       <SketchbookOnDesk />
       <PendulumRig />
       <Artworks />
+      <Steam />
       {tier !== 'low' && <DustMotes />}
       <Weather tier={tier} />
       <Hotspots />
