@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { signOut } from '../auth/store';
+import { applyMood, clearMood, MOODS } from '../state/moods';
+import { LAMP_ROOMS, type LampRoom } from '../state/prefs';
 import { saveLocation } from '../state/location';
 import { Panel } from './Panel';
 import { ROOMS } from '../world/layout';
@@ -91,14 +93,46 @@ const TIME_OPTIONS: { id: TimeOfDay; label: string; Icon: typeof IconSun }[] = [
   { id: 'night', label: 'Night', Icon: IconMoon },
 ];
 
+const ROOM_SHORT: Record<LampRoom, string> = {
+  living: 'Living',
+  studio: 'Studio',
+  study: 'Study',
+  library: 'Library',
+  workshop: 'Workshop',
+  bedroom: 'Bedroom',
+  terrace: 'Terrace',
+};
+
 export function AtmospherePanel() {
   const time = usePrefs((s) => s.time);
   const followClock = usePrefs((s) => s.followClock);
   const weather = usePrefs((s) => s.weather);
-  const set = usePrefs((s) => s.set);
-  const setWeather = usePrefs((s) => s.setWeather);
+  const lamps = usePrefs((s) => s.lamps);
+  const mood = usePrefs((s) => s.mood);
+  const here = useSession((s) => s.room);
+  const set = (patch: Parameters<ReturnType<typeof usePrefs.getState>['set']>[0]) => {
+    clearMood();
+    usePrefs.getState().set(patch);
+  };
+  const setWeather = (patch: Parameters<ReturnType<typeof usePrefs.getState>['setWeather']>[0]) => {
+    clearMood();
+    usePrefs.getState().setWeather(patch);
+  };
+  const setLamp = (room: LampRoom, on: boolean) => set({ lamps: { ...usePrefs.getState().lamps, [room]: on } });
+  const allOn = LAMP_ROOMS.every((r) => lamps[r]);
   return (
-    <Panel title="Atmosphere" subtitle="Light and weather around the house." onClose={close} testId="atmosphere-panel">
+    <Panel title="Atmosphere" subtitle="Light, weather and mood around the house." onClose={close} testId="atmosphere-panel" className="roomy">
+      <div className="section">
+        <h3>Moods</h3>
+        <div className="moods" role="group" aria-label="Comfort moods">
+          {MOODS.map((m) => (
+            <button key={m.id} className={`mood mood-${m.id}`} aria-pressed={mood === m.id} data-testid={`mood-${m.id}`} onClick={() => applyMood(m.id)}>
+              <strong>{m.name}</strong>
+              <span>{m.line}</span>
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="section">
         <h3>Time of day</h3>
         <div className="segmented" role="group" aria-label="Time of day">
@@ -115,11 +149,15 @@ export function AtmospherePanel() {
           ))}
         </div>
         <div className="row">
-          <label htmlFor="follow-clock">Follow my clock</label>
+          <label htmlFor="follow-clock">
+            Follow my clock
+            <span className="hint">The light drifts with the hours.</span>
+          </label>
           <button
             id="follow-clock"
             className="pill"
             aria-pressed={followClock}
+            data-testid="follow-clock"
             onClick={() => set({ followClock: !followClock })}
           >
             {followClock ? 'On' : 'Off'}
@@ -158,6 +196,32 @@ export function AtmospherePanel() {
             value={weather.wind}
             onChange={(e) => setWeather({ wind: Number(e.target.value) })}
           />
+        </div>
+      </div>
+      <div className="section">
+        <h3>Lamps</h3>
+        <div className="toggles lamps">
+          {LAMP_ROOMS.map((r) => (
+            <button
+              key={r}
+              className={`toggle ${r === here ? 'here' : ''}`}
+              aria-pressed={lamps[r]}
+              data-testid={`lamp-${r}`}
+              onClick={() => setLamp(r, !lamps[r])}
+            >
+              {ROOM_SHORT[r]}
+            </button>
+          ))}
+        </div>
+        <div className="row">
+          <label>Tap a lamp in the house to switch it, too.</label>
+          <button
+            className="pill"
+            data-testid="lamps-all"
+            onClick={() => set({ lamps: Object.fromEntries(LAMP_ROOMS.map((r) => [r, !allOn])) as Record<LampRoom, boolean> })}
+          >
+            {allOn ? 'All off' : 'All on'}
+          </button>
         </div>
       </div>
     </Panel>

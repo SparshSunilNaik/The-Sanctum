@@ -1,22 +1,22 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { usePrefs } from '../state/prefs';
+import { FIRE_LEVEL, usePrefs, type LampRoom } from '../state/prefs';
 import { useSession } from '../state/session';
-import { env, stepLighting, targetLighting, approach } from './env';
-import { timeForHour } from '../world/lighting';
+import { env, stepLighting, targetLighting, approach, localHours } from './env';
+import { lightingForClock } from '../world/lighting';
 import { player } from '../controls/player';
 
 /** Interior lamps: one warm point light per room, fixed in number so shaders never recompile. */
-const LAMPS: { pos: [number, number, number]; intensity: number; distance: number; color: number }[] = [
-  { pos: [-1.95, 1.0, -5.4], intensity: 5, distance: 9, color: 0xffc58f }, // living table lamp
-  { pos: [12.4, 1.9, -6.9], intensity: 6, distance: 9, color: 0xffd2a0 }, // studio
-  { pos: [-0.6, 1.4, 6.9], intensity: 5, distance: 8, color: 0xffcf9a }, // study desk
-  { pos: [-11.6, 1.6, -4.4], intensity: 6, distance: 10, color: 0xffc58f }, // library
-  { pos: [11, 2.3, 4.2], intensity: 7, distance: 10, color: 0xffe0b8 }, // workshop
-  { pos: [-11.5, 1.2, 6.4], intensity: 4.5, distance: 9, color: 0xffbf85 }, // bedroom
-  { pos: [-1, 1.2, -11.4], intensity: 3.5, distance: 10, color: 0xffc58f }, // terrace
-  { pos: [-5.82, 2.0, 8.75], intensity: 2.6, distance: 7, color: 0xffd2a4 }, // front-door lantern
+export const LAMPS: { pos: [number, number, number]; intensity: number; distance: number; color: number; room: LampRoom | null }[] = [
+  { pos: [-1.95, 1.0, -5.4], intensity: 5, distance: 9, color: 0xffc58f, room: 'living' }, // living table lamp
+  { pos: [12.4, 1.9, -6.9], intensity: 6, distance: 9, color: 0xffd2a0, room: 'studio' }, // studio
+  { pos: [-0.6, 1.4, 6.9], intensity: 5, distance: 8, color: 0xffcf9a, room: 'study' }, // study desk
+  { pos: [-11.6, 1.6, -4.4], intensity: 6, distance: 10, color: 0xffc58f, room: 'library' }, // library
+  { pos: [11, 2.3, 4.2], intensity: 7, distance: 10, color: 0xffe0b8, room: 'workshop' }, // workshop
+  { pos: [-11.5, 1.2, 6.4], intensity: 4.5, distance: 9, color: 0xffbf85, room: 'bedroom' }, // bedroom
+  { pos: [-1, 1.2, -11.4], intensity: 3.5, distance: 10, color: 0xffc58f, room: 'terrace' }, // terrace
+  { pos: [-5.82, 2.0, 8.75], intensity: 2.6, distance: 7, color: 0xffd2a4, room: null }, // front-door lantern
 ];
 
 const SHADOW_SIZE = { low: 0, medium: 1024, high: 2048 } as const;
@@ -68,14 +68,14 @@ export function Atmosphere() {
     const dt = Math.min(delta, 0.1);
     env.time += dt;
     const prefs = usePrefs.getState();
-    const time = prefs.followClock ? timeForHour(new Date().getHours()) : prefs.time;
+    const time = prefs.followClock ? lightingForClock(localHours()) : prefs.time;
     const sunMoved = stepLighting(targetLighting(time, prefs.weather), dt);
     const w = prefs.weather;
     env.rain = approach(env.rain, w.rain ? 1 : 0, 0.8, dt);
     env.snow = approach(env.snow, w.snow ? 1 : 0, 0.8, dt);
     env.wind = approach(env.wind, w.wind, 1.0, dt);
     env.fog = approach(env.fog, w.fog ? 1 : 0, 0.6, dt);
-    env.fire = approach(env.fire, prefs.fireLit ? 1 : 0, 1.2, dt);
+    env.fire = approach(env.fire, prefs.fireLit ? FIRE_LEVEL[prefs.fireSize] : 0, 1.2, dt);
 
     const l = env.current;
     gl.toneMappingExposure = l.exposure;
@@ -105,13 +105,17 @@ export function Atmosphere() {
     const level = l.lamps;
     const px = player.pose.x;
     const pz = player.pose.z;
+    for (const r of Object.keys(prefs.lamps) as LampRoom[]) {
+      env.lampRooms[r] = approach(env.lampRooms[r] ?? 1, prefs.lamps[r] ? 1 : 0, 3.2, dt);
+    }
     lamps.current.forEach((lamp, i) => {
       if (!lamp) return;
       const def = LAMPS[i];
       // Lights far from the viewer are dimmed to zero (never removed, so no shader recompiles).
       const d = Math.hypot(def.pos[0] - px, def.pos[2] - pz);
       const near = 1 - Math.min(1, Math.max(0, (d - 18) / 6));
-      lamp.intensity = def.intensity * (0.12 + level * 0.88) * near;
+      const on = def.room ? env.lampRooms[def.room] ?? 1 : 1;
+      lamp.intensity = def.intensity * (0.12 + level * 0.88) * near * on;
     });
   });
 

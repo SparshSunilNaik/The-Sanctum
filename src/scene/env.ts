@@ -16,10 +16,16 @@ export const env = {
   sunVersion: 0,
   /** Fire glow 0..1 for lights and audio. */
   fire: 1,
+  /** Smoothed lamp switch per room (0 off .. 1 on). */
+  lampRooms: {} as Record<string, number>,
 };
 
-export function targetLighting(time: TimeOfDay, weather: WeatherState): LightingState {
-  return applyWeather(PRESETS[time], weather);
+export function targetLighting(time: TimeOfDay | LightingState, weather: WeatherState): LightingState {
+  return applyWeather(typeof time === 'string' ? PRESETS[time] : time, weather);
+}
+
+export function localHours(d = new Date()): number {
+  return d.getHours() + d.getMinutes() / 60;
 }
 
 /** Exponential approach so changes ease in regardless of frame rate. */

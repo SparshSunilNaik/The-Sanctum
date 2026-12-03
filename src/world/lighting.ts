@@ -197,6 +197,49 @@ export function timeForHour(hour: number): TimeOfDay {
   return 'night';
 }
 
+/**
+ * Clock keyframes: (hour, preset). Between keyframes the light blends, so a
+ * day that follows the clock drifts from dawn to dusk without steps.
+ */
+export const CLOCK_KEYS: [number, TimeOfDay][] = [
+  [0, 'night'],
+  [5, 'night'],
+  [7, 'morning'],
+  [10, 'morning'],
+  [12, 'afternoon'],
+  [16.5, 'afternoon'],
+  [18.3, 'sunset'],
+  [19.2, 'sunset'],
+  [20.8, 'night'],
+  [24, 'night'],
+];
+
+/** The two presets either side of a time, and how far between them (0..1). */
+export function clockBlend(hours: number): { a: TimeOfDay; b: TimeOfDay; t: number } {
+  const h = ((hours % 24) + 24) % 24;
+  for (let i = 1; i < CLOCK_KEYS.length; i++) {
+    const [h1, b] = CLOCK_KEYS[i];
+    const [h0, a] = CLOCK_KEYS[i - 1];
+    if (h <= h1) {
+      const raw = h1 > h0 ? (h - h0) / (h1 - h0) : 0;
+      return { a, b, t: raw * raw * (3 - 2 * raw) };
+    }
+  }
+  return { a: 'night', b: 'night', t: 0 };
+}
+
+/** Lighting for a fractional local hour (e.g. 18.75 for 18:45). */
+export function lightingForClock(hours: number): LightingState {
+  const { a, b, t } = clockBlend(hours);
+  return mixLighting(PRESETS[a], PRESETS[b], t);
+}
+
+/** The named time of day nearest a fractional hour, for labels. */
+export function nearestTime(hours: number): TimeOfDay {
+  const { a, b, t } = clockBlend(hours);
+  return t < 0.5 ? a : b;
+}
+
 export function cloneLighting(l: LightingState): LightingState {
   return mixLighting(l, l, 0);
 }

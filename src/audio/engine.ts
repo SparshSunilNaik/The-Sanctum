@@ -111,6 +111,10 @@ export class AudioEngine {
   private rain!: { gain: GainNode; low: BiquadFilterNode };
   private fire!: { gain: GainNode; crackle: GainNode };
   private white!: AudioBuffer;
+  /** Raindrops ticking on the glass, heard from inside. */
+  private drops!: GainNode;
+  /** Small interface sounds: lamp switches, the focus-timer chime. */
+  private fx!: GainNode;
   private params: AudioParams | null = null;
   private timers: number[] = [];
   private musicTimer: number | null = null;
@@ -207,7 +211,15 @@ export class AudioEngine {
     crackle.connect(this.master);
     this.fire = { gain: fireGain, crackle };
 
+    this.drops = ctx.createGain();
+    this.drops.gain.value = 0;
+    this.drops.connect(this.master);
+    this.fx = ctx.createGain();
+    this.fx.gain.value = 0.6;
+    this.fx.connect(this.master);
+
     this.schedule(() => this.crackle(), 60, 260);
+    this.schedule(() => this.drop(), 35, 170);
     this.schedule(() => this.bird(), 2500, 7000);
     this.schedule(() => this.cricket(), 400, 1400);
     this.schedule(() => this.gust(), 3000, 6000);
@@ -252,6 +264,65 @@ export class AudioEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.01 + Math.random() * 0.05);
     src.connect(bp).connect(g).connect(this.fire.crackle);
     src.start(t, Math.random() * 2, 0.1);
+  }
+
+  /** A single drop striking a window pane. */
+  private drop() {
+    const p = this.params;
+    if (!this.ctx || !p || !p.indoor || p.rain < 0.15) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.white;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2600 + Math.random() * 3200;
+    bp.Q.value = 6 + Math.random() * 8;
+    const g = ctx.createGain();
+    const peak = (0.2 + Math.random() * 0.8) * p.rain * (Math.random() < 0.08 ? 2 : 1);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.0015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.02 + Math.random() * 0.04);
+    src.connect(bp).connect(g).connect(this.drops);
+    src.start(t, Math.random() * 2, 0.08);
+  }
+
+  /** A soft switch click (higher when turning on). */
+  click(on = true) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(on ? 1900 : 1300, t);
+    o.frequency.exponentialRampToValueAtTime(on ? 900 : 600, t + 0.03);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.06, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    o.connect(g).connect(this.fx);
+    o.start(t);
+    o.stop(t + 0.07);
+  }
+
+  /** A gentle two-note bell, e.g. when a focus session ends. */
+  chime() {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime;
+    [659.25, 987.77].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      const t0 = t + i * 0.32;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.09, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.4);
+      o.connect(g).connect(this.fx);
+      o.start(t0);
+      o.stop(t0 + 2.5);
+    });
   }
 
   private bird() {
@@ -327,6 +398,7 @@ export class AudioEngine {
     this.wind.gain.gain.setTargetAtTime((0.03 + p.wind * 0.22) * indoorScale, t, 1.2);
     this.rain.gain.gain.setTargetAtTime(p.rain * 0.16 * (p.indoor ? 1.4 : 1), t, 1.0);
     this.rain.low.frequency.setTargetAtTime(p.indoor ? 2200 : 6000, t, 0.5);
+    this.drops.gain.setTargetAtTime(p.indoor ? p.ambience * 0.35 : 0, t, 0.8);
     const near = 1 / (1 + (p.fireDistance * p.fireDistance) / 10);
     this.fire.gain.gain.setTargetAtTime(p.fire * near * 0.5 * p.ambience, t, 0.6);
     this.fire.crackle.gain.setTargetAtTime(p.ambience * 0.8, t, 0.4);

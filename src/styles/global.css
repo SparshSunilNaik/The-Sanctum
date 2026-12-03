@@ -1123,3 +1123,80 @@ html[data-motion='reduce'] *::after {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+/* Atmosphere: comfort moods and lamps ------------------------------------ */
+.panel.roomy {
+  width: min(452px, calc(100vw - 48px));
+}
+
+.moods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mood {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 74px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  text-align: left;
+  cursor: pointer;
+  background-size: cover;
+  transition: border-color 200ms, transform 200ms var(--ease);
+}
+
+.mood strong {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 19px;
+  letter-spacing: 0.01em;
+}
+
+.mood span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.mood[aria-pressed='true'] {
+  border-color: rgba(210, 173, 116, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(210, 173, 116, 0.4);
+}
+
+.mood:active {
+  transform: scale(0.98);
+}
+
+.mood-rainy-evening { background-image: linear-gradient(160deg, rgba(64, 74, 92, 0.55), rgba(40, 32, 30, 0.35)); }
+.mood-slow-morning { background-image: linear-gradient(160deg, rgba(196, 208, 214, 0.22), rgba(120, 140, 150, 0.12)); }
+.mood-golden-hour { background-image: linear-gradient(160deg, rgba(214, 150, 80, 0.38), rgba(120, 60, 50, 0.2)); }
+.mood-snowy-night { background-image: linear-gradient(160deg, rgba(150, 170, 200, 0.26), rgba(30, 36, 60, 0.4)); }
+.mood-quiet-focus { background-image: linear-gradient(160deg, rgba(220, 214, 196, 0.16), rgba(130, 130, 120, 0.1)); }
+.mood-under-the-stars { background-image: linear-gradient(160deg, rgba(30, 40, 80, 0.55), rgba(10, 12, 26, 0.5)); }
+
+.toggles.lamps {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.toggles.lamps .toggle {
+  justify-content: center;
+  padding: 0 6px;
+  font-size: 13px;
+}
+
+.toggle.here {
+  border-style: dashed;
+}
+
+.row label .hint,
+.section .hint {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-faint);
+  margin-top: 2px;
+}

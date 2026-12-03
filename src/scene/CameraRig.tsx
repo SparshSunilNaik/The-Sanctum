@@ -8,7 +8,10 @@ import { EYE_HEIGHT, roomAt, ROOMS, WALLS } from '../world/layout';
 import { buildAllWallPieces } from '../world/walls';
 import { INTERACTABLES, type InteractableId } from '../world/interactables';
 import { useSession } from '../state/session';
-import { usePrefs } from '../state/prefs';
+import { usePrefs, type LampRoom } from '../state/prefs';
+import { LAMPS } from './Atmosphere';
+import { clearMood } from '../state/moods';
+import { audio } from '../audio/engine';
 import { saveLocation } from '../state/location';
 import { smoothstep } from '../world/noise';
 
@@ -163,8 +166,9 @@ const HIT_RADIUS: Partial<Record<InteractableId, number>> = {
 
 interface HitProxy {
   mesh: THREE.Mesh;
-  kind: 'interactable' | 'floor' | 'occluder';
+  kind: 'interactable' | 'floor' | 'occluder' | 'lamp';
   id?: InteractableId;
+  room?: LampRoom;
 }
 
 /**
@@ -182,6 +186,13 @@ export function TapHandler() {
       m.position.set(...it.at);
       m.updateMatrixWorld();
       list.push({ mesh: m, kind: 'interactable', id: it.id });
+    }
+    for (const l of LAMPS) {
+      if (!l.room) continue;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), basic);
+      m.position.set(...l.pos);
+      m.updateMatrixWorld();
+      list.push({ mesh: m, kind: 'lamp', room: l.room });
     }
     for (const r of ROOMS) {
       const b = r.bounds;
@@ -224,6 +235,14 @@ export function TapHandler() {
       for (const h of hits) {
         const proxy = proxies.find((p) => p.mesh === h.object)!;
         if (proxy.kind === 'occluder') return;
+        if (proxy.kind === 'lamp' && proxy.room) {
+          const lamps = usePrefs.getState().lamps;
+          const on = !lamps[proxy.room];
+          clearMood();
+          usePrefs.getState().set({ lamps: { ...lamps, [proxy.room]: on } });
+          audio.click(on);
+          return;
+        }
         if (proxy.kind === 'interactable' && proxy.id) {
           interact(proxy.id);
           return;
