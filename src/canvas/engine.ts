@@ -88,6 +88,10 @@ export interface PageSpec {
   w: number;
   h: number;
   surround: string;
+  /** Draw ink only: the page's paper and lines come from the page beneath. */
+  transparent?: boolean;
+  /** Keep the page fitted: no zooming or panning (journal pages). */
+  lockZoom?: boolean;
 }
 
 const PALM_SIZE = 44; // CSS px; fingertips report ~10-30
@@ -220,7 +224,7 @@ export class CanvasEngine {
   /** Appearance changes that are not edits (paper, background). */
   setLook(patch: Partial<Pick<EngineDoc, 'background' | 'paper'>>) {
     this.doc = { ...this.doc, ...patch };
-    this.host.style.background = this.page ? this.page.surround : this.doc.paper;
+    this.host.style.background = this.hostBackground();
     this.invalidate(true);
     this.cb.onChange?.(this.doc);
   }
@@ -349,7 +353,7 @@ export class CanvasEngine {
   }
 
   setView(v: View) {
-    this.view = this.clampView({ ...v, zoom: clamp(v.zoom, this.minZoom(), MAX_ZOOM) });
+    this.view = this.clampView({ ...v, zoom: clamp(v.zoom, this.minZoom(), this.maxZoom()) });
     this.invalidate(true);
     this.cb.onView?.(this.view);
     this.emitUi();
@@ -357,7 +361,7 @@ export class CanvasEngine {
 
   zoomBy(factor: number, at?: { x: number; y: number }) {
     const p = at ?? { x: this.width / 2, y: this.height / 2 };
-    const zoom = clamp(this.view.zoom * factor, this.minZoom(), MAX_ZOOM);
+    const zoom = clamp(this.view.zoom * factor, this.minZoom(), this.maxZoom());
     const k = zoom / this.view.zoom;
     this.setView({ zoom, x: p.x - (p.x - this.view.x) * k, y: p.y - (p.y - this.view.y) * k });
   }
@@ -405,18 +409,27 @@ export class CanvasEngine {
       c.style.width = `${this.width}px`;
       c.style.height = `${this.height}px`;
     }
-    this.host.style.background = this.page ? this.page.surround : this.doc.paper;
-    if (this.page) this.view = this.clampView({ ...this.view, zoom: Math.max(this.view.zoom, this.minZoom()) });
+    this.host.style.background = this.hostBackground();
+    if (this.page) this.view = this.clampView({ ...this.view, zoom: clamp(this.view.zoom, this.minZoom(), this.maxZoom()) });
     this.invalidate(true);
+  }
+
+  private hostBackground() {
+    if (this.page?.transparent) return 'transparent';
+    return this.page ? this.page.surround : this.doc.paper;
   }
 
   private pageView(): View {
     const p = this.page!;
-    return fitView({ x: 0, y: 0, w: p.w, h: p.h }, this.width, this.height, 16, 8);
+    return fitView({ x: 0, y: 0, w: p.w, h: p.h }, this.width, this.height, p.transparent ? 0 : 16, 8);
   }
 
   private minZoom() {
     return this.page ? this.pageView().zoom : MIN_ZOOM;
+  }
+
+  private maxZoom() {
+    return this.page?.lockZoom ? this.pageView().zoom : MAX_ZOOM;
   }
 
   /** Keep a page from sliding off screen. */
@@ -481,17 +494,21 @@ export class CanvasEngine {
       const y = v.y * this.dpr;
       const w = this.page.w * v.zoom * this.dpr;
       const h = this.page.h * v.zoom * this.dpr;
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.35)';
-      ctx.shadowBlur = 18 * this.dpr;
-      ctx.fillStyle = this.doc.paper;
-      ctx.fillRect(x, y, w, h);
-      ctx.restore();
+      if (!this.page.transparent) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 18 * this.dpr;
+        ctx.fillStyle = this.doc.paper;
+        ctx.fillRect(x, y, w, h);
+        ctx.restore();
+      }
       ctx.save();
       ctx.beginPath();
       ctx.rect(x, y, w, h);
       ctx.clip();
-      renderDocument(ctx, doc, v, this.width, this.height, this.dpr, (id) => cachedImage(id, () => this.invalidate(true)));
+      renderDocument(ctx, doc, v, this.width, this.height, this.dpr, (id) => cachedImage(id, () => this.invalidate(true)), {
+        background: !this.page.transparent,
+      });
       ctx.restore();
     } else {
       renderDocument(ctx, doc, this.view, this.width, this.height, this.dpr, (id) => cachedImage(id, () => this.invalidate(true)));
@@ -949,7 +966,7 @@ export class CanvasEngine {
     const dist = Math.hypot(b.x - a.x, b.y - a.y);
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     g.travel = Math.max(g.travel, Math.hypot(mid.x - g.startMid.x, mid.y - g.startMid.y), Math.abs(dist - g.startDist));
-    const zoom = clamp(g.startView.zoom * (dist / Math.max(1, g.startDist)), this.minZoom(), MAX_ZOOM);
+    const zoom = clamp(g.startView.zoom * (dist / Math.max(1, g.startDist)), this.minZoom(), this.maxZoom());
     const k = zoom / g.startView.zoom;
     this.view = this.clampView({
       zoom,
