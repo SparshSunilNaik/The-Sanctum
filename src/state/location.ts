@@ -41,7 +41,8 @@ export async function restoreLocation() {
 
 /** Write where the owner is standing now. */
 export function saveLocation() {
-  const p = player.pose;
+  // Mid-flight, the owner is on the way somewhere: keep where they are going.
+  const p = player.transition?.to ?? player.pose;
   // Only places inside the house count (never the doorstep outside).
   if (!roomAt(p.x, p.z) || !useSession.getState().entered) return;
   player.dirty = false;
