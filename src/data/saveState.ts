@@ -46,3 +46,17 @@ export async function track<T>(p: Promise<T>): Promise<T> {
     throw err;
   }
 }
+
+/** Resolves once no write is in flight (at most `timeout` ms later). */
+export function whenSaved(timeout = 3000): Promise<void> {
+  if (useSaveState.getState().pending === 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      off();
+      resolve();
+    };
+    const timer = setTimeout(done, timeout);
+    const off = useSaveState.subscribe((s) => s.pending === 0 && done());
+  });
+}
