@@ -284,7 +284,24 @@ export function drawConnector(ctx: CanvasRenderingContext2D, c: ConnectorObj, al
 /** Images are drawn from a cache the caller fills (decoding is async). */
 export type ImageSource = (assetId: string) => CanvasImageSource | null;
 
-export function drawObject(ctx: CanvasRenderingContext2D, o: CanvasObject, all: CanvasObject[], images?: ImageSource) {
+/** Recolour very dark ink so it stays readable on dark paper. */
+export type InkAdapt = (color: string) => string;
+
+export function luminance(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return 128;
+  const n = parseInt(m[1], 16);
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+}
+
+export const lightenDarkInk: InkAdapt = (c) => (luminance(c) < 70 ? '#ece6da' : c);
+
+export function inkAdaptFor(paper: string): InkAdapt | undefined {
+  return isDark(paper) ? lightenDarkInk : undefined;
+}
+
+export function drawObject(ctx: CanvasRenderingContext2D, o: CanvasObject, all: CanvasObject[], images?: ImageSource, adapt?: InkAdapt) {
+  if (adapt && o.type !== 'image' && !(o.type === 'stroke' && o.tool === 'erase')) o = { ...o, color: adapt(o.color) };
   switch (o.type) {
     case 'stroke':
       return drawStroke(ctx, o);
@@ -344,11 +361,7 @@ export function drawBackground(ctx: CanvasRenderingContext2D, bg: Background, pa
 }
 
 export function isDark(hex: string): boolean {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
-  const l = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
-  return l < 110;
+  return /^#?[0-9a-f]{6}$/i.test(hex) && luminance(hex) < 110;
 }
 
 /**
@@ -362,6 +375,7 @@ export function drawLayer(
   layer: string,
   clip: Rect | null,
   images?: ImageSource,
+  adapt?: InkAdapt,
 ) {
   for (const o of objects) {
     if (o.layer !== layer) continue;
@@ -369,7 +383,7 @@ export function drawLayer(
       const b = objectBounds(o, objects);
       if (b && !rectsOverlap(b, clip)) continue;
     }
-    drawObject(ctx, o, objects, images);
+    drawObject(ctx, o, objects, images, adapt);
   }
 }
 
@@ -392,6 +406,7 @@ export function renderDocument(
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (opts.background !== false) drawBackground(ctx, doc.background, doc.paper, view, w, h, dpr);
   const clip = visibleWorld(view, w, h);
+  const adapt = inkAdaptFor(doc.paper);
   const scratch = layerSurface(Math.ceil(w * dpr), Math.ceil(h * dpr));
   for (const layer of doc.layers) {
     if (!layer.visible) continue;
@@ -402,7 +417,7 @@ export function renderDocument(
       target.clearRect(0, 0, target.canvas.width, target.canvas.height);
     }
     target.setTransform(view.zoom * dpr, 0, 0, view.zoom * dpr, view.x * dpr, view.y * dpr);
-    drawLayer(target, doc.objects, layer.id, clip, images);
+    drawLayer(target, doc.objects, layer.id, clip, images, adapt);
     if (target !== ctx) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(target.canvas, 0, 0);

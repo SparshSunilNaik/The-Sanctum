@@ -24,7 +24,7 @@ import {
   type TextObj,
   type View,
 } from './model';
-import { drawObject, drawStroke, fitView, renderDocument, isDark } from './render';
+import { drawObject, drawStroke, fitView, renderDocument, isDark, inkAdaptFor } from './render';
 import { cachedImage } from './assets';
 
 /**
@@ -223,6 +223,7 @@ export class CanvasEngine {
 
   /** Appearance changes that are not edits (paper, background). */
   setLook(patch: Partial<Pick<EngineDoc, 'background' | 'paper'>>) {
+    if ((patch.background ?? this.doc.background) === this.doc.background && (patch.paper ?? this.doc.paper) === this.doc.paper) return;
     this.doc = { ...this.doc, ...patch };
     this.host.style.background = this.hostBackground();
     this.invalidate(true);
@@ -556,9 +557,9 @@ export class CanvasEngine {
       if (m.stroke.tool === 'erase') {
         // Show where the eraser passes as paper colour; the real cut lands on lift.
         drawStroke(ctx, { ...m.stroke, tool: 'marker', color: this.doc.paper, opacity: 1 });
-      } else drawStroke(ctx, m.stroke);
+      } else drawObject(ctx, m.stroke, this.doc.objects, undefined, inkAdaptFor(this.doc.paper));
     } else if (m.kind === 'shape') {
-      drawObject(ctx, m.obj, this.doc.objects);
+      drawObject(ctx, m.obj, this.doc.objects, undefined, inkAdaptFor(this.doc.paper));
     } else if (m.kind === 'connector') {
       const b = objectBounds(m.from, this.doc.objects);
       if (b) {
